@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Positionsradar</title>
+<style>
+:root{color-scheme:dark;--bg:#080e13;--surface:#0b141b;--stroke:#20333d;--text:#e5f4f4;--muted:#91a8ad;--green:#69f5ad;--blue:#45c8ff;--red:#ff7585;--gold:#ffca72;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}header{border-bottom:1px solid var(--stroke);background:#0b1218}.wrap{max-width:1450px;margin:auto;padding:0 36px}.nav{height:66px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;font-weight:720;letter-spacing:.02em}.icon{width:32px;height:32px;color:var(--green)}.feed{border:1px solid var(--stroke);border-radius:100px;padding:6px 11px;font:11px var(--mono);letter-spacing:.07em;color:var(--muted)}.feed.live{color:var(--green);border-color:#23523e}.feed::before{content:'●';margin-right:7px}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;padding:34px 0 23px}.intro h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.06em;line-height:1;margin:0 0 10px}.intro p{margin:0;color:var(--muted)}.controls{display:flex;gap:10px;align-items:center}.windows{display:flex;gap:3px;padding:3px;border:1px solid var(--stroke);border-radius:9px;background:var(--surface)}.windows button,select{border:0;border-radius:6px;background:transparent;padding:8px 11px;color:var(--muted);white-space:nowrap}select{border:1px solid var(--stroke);padding:10px;background:var(--surface);color:var(--text)}.windows button[aria-pressed=true]{background:#1b3035;color:var(--green)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:15px}.card{background:var(--surface);border:1px solid var(--stroke);border-radius:14px;min-width:0;overflow:hidden}.card-head{padding:16px 19px;border-bottom:1px solid var(--stroke);display:flex;justify-content:space-between;gap:10px;align-items:center}.card-head h2{margin:0;font-size:14px;font-weight:700}.meta{font:11px var(--mono);color:var(--muted)}.plot{position:relative;background:radial-gradient(ellipse at center,#101f25 0%,#091319 64%,#080f15 100%);overflow:hidden}.plot svg{display:block;width:100%;height:auto;max-height:620px}.legend{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--stroke);padding:11px 15px}.legend button{background:transparent;border:1px solid transparent;border-radius:7px;color:var(--text);padding:6px 8px;font-size:12px}.legend button:hover{border-color:var(--stroke)}.legend button[aria-pressed=false]{opacity:.42}.dot{display:inline-block;width:8px;height:8px;background:var(--signal);border-radius:50%;margin-right:7px}.aside{display:flex;flex-direction:column;gap:15px}.stats{display:grid;grid-template-columns:1fr 1fr}.stat{padding:16px}.stat+.stat{border-left:1px solid var(--stroke)}.stat strong{display:block;font:600 16px var(--mono);margin-top:7px}.stat small,.detail dt{color:var(--muted)}.signals{max-height:310px;overflow:auto}.signals button{display:grid;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #182a34;grid-template-columns:1fr auto;gap:4px;padding:11px 16px}.signals button:hover,.signals button[aria-current=true]{background:#172a31}.signals button small{color:var(--muted);font:11px var(--mono)}.signals button b{font:12px var(--mono)}.detail{padding:15px 17px;color:var(--muted);line-height:1.55}.detail p{margin:0 0 9px}.detail dl{display:grid;grid-template-columns:1fr auto;gap:5px 11px;margin:10px 0 0}.detail dd{margin:0;color:var(--text);font-family:var(--mono)}.foot{padding:15px 0 24px;color:var(--muted);font-size:12px}.foot details{line-height:1.55}.foot summary{cursor:pointer}.echo{cursor:pointer;outline:none}.echo:focus-visible .echo-point{stroke:white;stroke-width:3}.sweep{transform-origin:400px 282px;animation:sweep 16s linear infinite;pointer-events:none}@keyframes sweep{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.sweep{animation:none}}@media(max-width:930px){.layout{grid-template-columns:1fr}.aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.aside .card:first-child{grid-column:1/-1}}@media(max-width:580px){.wrap{padding:0 13px}.intro{align-items:flex-start;flex-direction:column;padding:23px 0 17px}.aside{display:flex}.plot svg{min-height:290px}.nav{height:55px}}
+</style></head>
+<body>
+<header><div class="wrap nav"><div class="brand"><svg class="icon" viewBox="0 0 32 32" fill="none" stroke="currentColor"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8" opacity=".55"/><path d="M16 16l9-10M16 3v26M3 16h26" opacity=".55"/><circle cx="22" cy="10" r="2" fill="currentColor"/></svg>Positionsradar</div><span class="feed" id="feed" role="status">VERBINDET</span></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>Liquiditätsradar</h1><p>Orderbuchbewegungen rund um den aktuellen Marktpreis</p></div><div class="controls"><select id="market" aria-label="Markt"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="SOLUSDT">SOL / USDT</option></select><div class="windows" aria-label="Vergleichszeitraum"><button data-window="1" aria-pressed="true">1 Min.</button><button data-window="5" aria-pressed="false">5 Min.</button><button data-window="15" aria-pressed="false">15 Min.</button></div></div></div>
+<div class="layout">
+<section class="card"><div class="card-head"><h2>Preisradar</h2><span class="meta" id="snapshot">Warte auf Marktdaten</span></div>
+<div class="plot"><svg id="radar" viewBox="0 0 800 565" role="group" aria-label="Klickbare Signale nach Abstand zum Marktpreis">
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1b3038" opacity=".38"/></pattern><linearGradient id="beam"><stop stop-color="#6df7b5" stop-opacity=".02"/><stop offset="1" stop-color="#6df7b5" stop-opacity=".17"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<rect width="800" height="565" fill="url(#grid)"/><g id="rings"></g>
+<path class="sweep" d="M400 282 L258 92 A238 238 0 0 1 400 44 Z" fill="url(#beam)" stroke="#61e2a4" stroke-opacity=".16"/>
+<g fill="#73929b" font-size="12" font-family="monospace" letter-spacing="2"><text x="29" y="286">BIDS</text><text x="771" y="286" text-anchor="end">ASKS</text></g>
+<g id="echoes"></g><circle cx="400" cy="282" r="5" fill="#b9ffe1" pointer-events="none"/><text id="center" x="400" y="307" text-anchor="middle" fill="#d0ebe4" font-family="monospace" font-size="13" paint-order="stroke" stroke="#0a1419" stroke-width="5" pointer-events="none">MARKTPREIS</text>
+</svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div></section>
+<aside class="aside"><section class="card stats"><div class="stat"><small>Letzter Preis</small><strong id="price">–</strong></div><div class="stat"><small>Open Interest Δ</small><strong id="oi">–</strong></div></section>
+<section class="card"><div class="card-head"><h2>Signale</h2><span class="meta" id="count">0</span></div><div id="signals" class="signals"></div></section>
+<section class="card"><div class="card-head"><h2 id="detail-title">Signaldetails</h2></div><div id="detail" class="detail">Wähle ein Signal im Radar oder in der Liste.</div></section></aside>
+</div>
+<footer class="foot"><details><summary>Daten und Berechnung</summary><p>Bybit Perpetuals, oberste 200 Orderbuch-Levels je Seite. Verglichen werden Preiszonen, die in beiden Snapshots innerhalb der abgedeckten Tiefe liegen. Orderbuchmengen sind offene Limitaufträge. Open Interest misst offene Kontrakte marktweit. Es liefert keine Positionsverteilung nach Preis. Eine mögliche Verschiebung paart ähnlich große Änderungen in benachbarten Zonen derselben Seite. Ausführungen und Stornos sind anhand der Snapshots allein nicht unterscheidbar.</p></details></footer>
+</main>
+<script>
+const kinds={stack:['Stau','Viel offene Ordermenge','#45c8ff'],add:['Aufbau','Offene Ordermenge gestiegen','#69f5ad'],remove:['Abbau','Offene Ordermenge gesunken','#ff7585'],move:['Verschiebung','Mögliche Verlagerung zwischen Preiszonen','#ffca72']};
+const $=id=>document.getElementById(id);
+const svg=(name,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el};
+const num=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
+const fmt=n=>num.format(n);
+const signed=n=>(n>0?'+':'')+fmt(n);
+let minutes=1,selected,snapshot,version=0,controller;
+const enabled=new Set(Object.keys(kinds));
+function renderRings(range){
+  const grid=$('rings');grid.replaceChildren();
+  for(let i=1;i<=4;i++){
+    const r=59.5*i;
+    grid.append(svg('circle',{cx:400,cy:282,r,fill:'none',stroke:'#355e61','stroke-opacity':i===4?.85:.55}));
+    if(range){
+      const label=svg('text',{x:412,y:282-r+14,fill:'#88a9ad','font-size':11,'font-family':'monospace'});
+      label.textContent=fmt(range*i/4)+' %';grid.append(label);
+    }
+  }
+  for(let i=0;i<72;i++){
+    const t=i*Math.PI/36,r=i%6===0?228:234;
+    grid.append(svg('line',{x1:400+r*Math.cos(t),y1:282+r*Math.sin(t),x2:400+238*Math.cos(t),y2:282+238*Math.sin(t),stroke:'#407273'}));
+  }
+  grid.append(svg('path',{d:'M162 282H638M400 44V520',stroke:'#355e61','stroke-dasharray':'4 5'}));
+}
+for(const [kind,[label,description,color]] of Object.entries(kinds)){
+  const button=document.createElement('button');button.type='button';button.title=description;
+  button.setAttribute('aria-pressed','true');button.style.setProperty('--signal',color);
+  const dot=document.createElement('span');dot.className='dot';button.append(dot,label);
+  button.onclick=()=>{enabled.has(kind)?enabled.delete(kind):enabled.add(kind);button.setAttribute('aria-pressed',String(enabled.has(kind)));render();};
+  $('legend').append(button);
+}
+function details(signal){
+  const container=$('detail');container.replaceChildren();
+  $('detail-title').textContent=signal?kinds[signal.kind][0]:'Signaldetails';
+  if(!signal){container.textContent='Wähle ein Signal im Radar oder in der Liste.';return;}
+  const lead=document.createElement('p');lead.textContent=kinds[signal.kind][1];container.append(lead);
+  const rows=[['Seite',signal.side==='bid'?'Bid · Kauforders':'Ask · Verkaufsorders'],
+    ['Zone um',fmt(signal.price)+' USDT'],['Vorher',fmt(signal.before)],['Jetzt',fmt(signal.after)],['Änderung',signed(signal.after-signal.before)]];
+  if(signal.to)rows.push(['Mögliche Zielzone',fmt(signal.to)+' USDT'],['Ziel vorher → jetzt',fmt(signal.targetBefore)+' → '+fmt(signal.targetAfter)]);
+  rows.push(['Mengen in',$('market').value.replace('USDT','')],['Vergleich über',Math.round(snapshot.elapsed/1000)+' s']);
+  const dl=document.createElement('dl');
+  for(const [key,value] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;dl.append(dt,dd);}
+  container.append(dl);
+}
+function render(){
+  const data=snapshot??{status:'waiting',signals:[]};
+  const items=data.signals.filter(item=>enabled.has(item.kind));
+  const signals=$('signals'),echoes=$('echoes');
+  const focus=document.activeElement?.dataset;
+  signals.replaceChildren();echoes.replaceChildren();
+  const live=data.status==='ready'&&!data.demo;
+  $('feed').textContent=data.status==='waiting'?'WARTE AUF FEED':data.status==='stale'?'DATEN VERALTET':data.demo?'DEMO':'BYBIT · LIVE';
+  $('feed').classList.toggle('live',live);
+  $('price').textContent=data.price?fmt(data.price)+' $':'–';
+  $('center').textContent=data.price?fmt(data.price)+' $':'MARKTPREIS';
+  const oi=data.elapsed&&data.oiBefore>0?(data.oi/data.oiBefore-1)*100:null;
+  $('oi').textContent=oi===null?'–':signed(oi)+' %';
+  $('snapshot').textContent=data.at?new Date(data.at).toLocaleTimeString('de-DE')+' · '+Math.round(data.elapsed/1000)+' s Vergleich':'Warte auf Marktdaten';
+  $('count').textContent=items.length;
+  const distance=price=>Math.abs(price-data.price)/data.price*100;
+  const max=Math.max(.08,...data.signals.flatMap(item=>[distance(item.price),item.to?distance(item.to):0]));
+  const range=Math.ceil(max*20)/20;
+  renderRings(data.price?range:0);
+  const magnitude=Math.max(1,...items.map(x=>x.strength));
+  const current=items.find(item=>item.id===selected);
+  details(current);
+  const choose=(item,location)=>{selected=item.id;render();[...document.querySelectorAll('[data-signal]')].find(el=>el.dataset.signal===item.id&&el.dataset.location===location)?.focus();};
+  if(!items.length){const empty=document.createElement('div');empty.className='detail';empty.textContent=data.at?'Keine Signale in dieser Auswahl.':'Der Datenfeed wird geladen.';signals.append(empty);}
+  for(const item of items){
+    const [label,,color]=kinds[item.kind];
+    const lane=((Math.abs(Math.round(item.price/data.step))*37+Object.keys(kinds).indexOf(item.kind)*13)%97)/96-.5;
+    const angle=(item.side==='bid'?Math.PI:0)+lane*2.35;
+    const point=p=>{const r=Math.max(17,Math.min(236,distance(p)/range*238));return [400+r*Math.cos(angle),282+r*Math.sin(angle)];};
+    const [x,y]=point(item.price);
+    const size=4+8*Math.sqrt(item.strength/magnitude);
+    const active=item.id===selected;
+    const echo=svg('g',{class:'echo',tabindex:'0',role:'button','aria-label':label+' '+fmt(item.price),'aria-pressed':String(active),'data-signal':item.id,'data-location':'radar'});
+    if(item.to){const [tx,ty]=point(item.to);echo.append(svg('path',{d:'M'+x+' '+y+' L'+tx+' '+ty,fill:'none',stroke:color,'stroke-width':2,'stroke-dasharray':'4 3'}),svg('circle',{cx:tx,cy:ty,r:4,fill:color}));}
+    echo.append(svg('circle',{cx:x,cy:y,r:Math.max(14,size+3),fill:'transparent'}),svg('circle',{cx:x,cy:y,r:size+5,fill:color,opacity:.22,filter:'url(#glow)'}),svg('circle',{cx:x,cy:y,r:size,fill:color,opacity:.16}),svg('circle',{cx:x,cy:y,r:size,fill:'none',stroke:active?'#fff':color,'stroke-opacity':active?1:.7,class:'echo-point'}),svg('circle',{cx:x,cy:y,r:Math.max(2,size*.37),fill:color}));
+    echo.onclick=()=>choose(item,'radar');
+    echo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(item,'radar');}};
+    echoes.append(echo);
+    const row=document.createElement('button');row.type='button';row.dataset.signal=item.id;row.dataset.location='list';row.setAttribute('aria-current',String(active));row.onclick=()=>choose(item,'list');
+    const name=document.createElement('span'),dot=document.createElement('span');dot.className='dot';dot.style.setProperty('--signal',color);name.append(dot,label);
+    const price=document.createElement('b');price.textContent=fmt(item.price);
+    const side=document.createElement('small');side.textContent=item.side==='bid'?'BID':'ASK';
+    const amount=document.createElement('small');amount.textContent=item.kind==='stack'?fmt(item.after):item.kind==='move'?'→ '+fmt(item.to):signed(item.after-item.before);
+    row.append(name,price,side,amount);signals.append(row);
+  }
+  if(focus?.signal)[...document.querySelectorAll('[data-signal]')].find(el=>el.dataset.signal===focus.signal&&el.dataset.location===focus.location)?.focus({preventScroll:true});
+}
+async function refresh(){
+  const ticket=++version;
+  controller?.abort();
+  controller=new AbortController();
+  try{
+    const response=await fetch('/api/radar?symbol='+$('market').value+'&minutes='+minutes,{signal:controller.signal});
+    if(!response.ok)throw Error();
+    const result=await response.json();
+    if(ticket!==version)return;
+    snapshot=result;render();
+  }catch{if(ticket===version){if(snapshot)snapshot={...snapshot,status:'stale'};render();}}
+}
+function reset(){snapshot=null;selected=null;render();refresh();}
+$('market').onchange=reset;
+for(const button of document.querySelectorAll('[data-window]'))button.onclick=()=>{
+  minutes=Number(button.dataset.window);
+  for(const other of document.querySelectorAll('[data-window]'))other.setAttribute('aria-pressed',String(other===button));
+  reset();
+};
+render();refresh();setInterval(refresh,5000);
+</script>
+</body></html>
