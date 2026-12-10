@@ -1,5 +1,6 @@
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
+import {analyze,recordTrades} from './flow.mjs';
 
 const html=readFileSync(new URL('./index.html',import.meta.url));
 const symbols=['BTCUSDT','ETHUSDT','SOLUSDT'];
@@ -59,7 +60,9 @@ function radar(symbol,minutes) {
       if(!item.matched) signals.push(signal(symbol,item.change>0?'add':'remove',item.key,side,step,item.a,item.b,{strength:Math.abs(item.change)}));
     }
   }
-  return {status:Date.now()-now.at>20000?'stale':'ready',demo,price:now.price,oi:now.oi,oiBefore:before.oi,at:now.at,elapsed,step,signals:signals.sort((a,b)=>b.strength-a.strength).slice(0,40)};
+  const analysis=analyze(symbol,now,minutes*60000,signals,history);
+  if(Date.now()-now.at>20000)analysis.alerts=[];
+  return {...analysis,status:Date.now()-now.at>20000?'stale':'ready',demo,price:now.price,oi:now.oi,oiBefore:before.oi,at:now.at,elapsed,step,signals:signals.sort((a,b)=>b.strength-a.strength).slice(0,40)};
 }
 async function collect(symbol,index) {
   try {
@@ -87,8 +90,26 @@ async function collect(symbol,index) {
     while(history.length>185)history.shift();
   } catch(error) {console.warn(symbol,error.message);}
 }
+async function collectTrades(symbol,index) {
+  try {
+    const now=Date.now();
+    if(demo){
+      const base=[68000,3400,140][index], tick=Math.floor(now/1000);
+      const rows=Array.from({length:120},(_,i)=>{
+        const id=tick-i;
+        return {execId:String(id),time:id*1000,price:base*(1+Math.sin(id/30)*.003),size:(10000+Math.sin(id/8)*8500)/base,side:Math.sin(id/20)>-.2?'Buy':'Sell'};
+      });
+      recordTrades(symbol,rows,now);
+    }else{
+      const payload=await get('recent-trade',symbol,'&limit=1000');
+      recordTrades(symbol,payload.list,Date.now());
+    }
+  } catch(error) {console.warn(symbol,'Trades:',error.message);}
+}
 async function poll() {
-  await Promise.all(symbols.map(collect));
+  await Promise.all(symbols.map(async(symbol,index)=>{
+    await Promise.all([collect(symbol,index),collectTrades(symbol,index)]);
+  }));
   setTimeout(poll,interval);
 }
 poll();
