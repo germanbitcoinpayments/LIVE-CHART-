@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Chart Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e1b;color:#eff4ff;font:15px system-ui,sans-serif}header,main{max-width:1460px;margin:auto;padding:24px 36px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222b3e}.brand{display:flex;gap:12px;align-items:center;font-weight:750}.mark{background:#75ecd3;color:#0a1c24;border-radius:10px;padding:8px 11px;font-size:20px}h1{font-size:clamp(30px,5vw,47px);letter-spacing:-.05em;margin:12px 0 25px}h2{font-size:16px;margin:0 0 14px}small,.muted{color:#a7b3cd}.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}.panel{background:#121a2c;border:1px solid #26314a;border-radius:18px;padding:18px;margin-bottom:16px}.screen{padding:0;overflow:hidden}.bar{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;font-weight:650}.screen img{width:100%;display:block;aspect-ratio:16/9;background:#10172a}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #25304a}.row:last-child{border-bottom:0}.tag{border-radius:100px;padding:5px 10px;background:#1c2941;color:#b9c9e8;font-size:12px}.tag.live{color:#80edd6;background:#153b39}button{border:1px solid #33425f;color:#f1f5ff;background:#1b2840;border-radius:9px;padding:9px 11px;font:inherit;cursor:pointer}button:hover{border-color:#76ebd1}button:disabled{opacity:.55;cursor:wait}.primary{width:100%;background:#76ebd1;color:#0a2430;font-weight:750;margin:12px 0 0}.controls{display:flex;gap:7px;flex-wrap:wrap}input{accent-color:#76ebd1}#message{font-size:13px;color:#ffadbe;margin-bottom:0}#activity{list-style:none;padding:0;margin:0}#activity li{padding:8px 0;color:#dce7fe;border-bottom:1px solid #25304a}a{color:#7ce7d3}@media(max-width:850px){.grid{grid-template-columns:1fr}header,main{padding:16px}.screen img{min-height:180px}}
+</style>
+<header><div class="brand"><span class="mark">↗</span> Live Chart Studio</div><span class="tag" id="mode">Verbindet</span></header>
+<main><h1>Streaming-Regie</h1><div class="grid">
+<section><div class="panel screen"><div class="bar">Stream-Vorschau <span class="tag">16:9</span></div><img id="scene" alt="BTC/USDT-Kerzenchart mit Orderbuch-Heatmap und Trend" src="/scene.svg"></div>
+<div class="panel"><h2>Analysebot</h2><strong id="trend">—</strong><p class="muted" id="reason"></p></div>
+<div class="panel"><h2>Letzte Ereignisse</h2><ul id="activity"></ul></div></section>
+<aside><div class="panel"><h2>Sendeziele</h2><div class="row">YouTube <span class="tag" id="YouTube">—</span></div><div class="row">TikTok <span class="tag" id="TikTok">—</span></div><button class="primary" id="start" disabled>Stream starten</button><p id="message" role="status"></p></div>
+<div class="panel"><h2>Stream-Szene</h2><label class="row">Orderbuch-Heatmap <input type="checkbox" id="heatmap" disabled></label><label class="row">Hintergrundmusik <input type="checkbox" id="music" disabled></label><label class="row">Effektsounds <input type="checkbox" id="sounds" disabled></label></div>
+<div class="panel"><h2>Effekte testen</h2><div class="controls"><button data-kind="follow">Follow</button><button data-kind="abo">Abo</button><button data-kind="liquidation">Liquidation</button></div><p class="muted">Testeffekte erscheinen auch in einer laufenden Sendung.</p></div></aside>
+</div></main>
+<script>
+const el=id=>document.getElementById(id);
+const keys=['heatmap','music','sounds'];
+const labels={follow:'Follow',abo:'Abo',liquidation:'Liquidation'};
+let state, pending=false, loading=false, audio, heard=0;
+function play(kind){
+  if(!audio||audio.state!=='running'||!state?.settings.sounds) return;
+  const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+  tone.frequency.value=kind==='liquidation'?165:660;
+  gain.gain.setValueAtTime(.12,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+.65);
+  tone.connect(gain).connect(audio.destination);
+  tone.start();tone.stop(now+.65);
+}
+async function refresh(){
+  if(loading) return;
+  loading=true;
+  try {
+    const response=await fetch('/api/status');
+    if(!response.ok) throw Error();
+    state=await response.json();
+    el('mode').textContent=state.demo?'Demomodus':'Bybit · BTC/USDT';
+    for(const [name,value] of Object.entries(state.destinations)){
+      el(name).textContent=value;
+      el(name).classList.toggle('live',value==='Sendet');
+    }
+    el('trend').textContent=state.trend[0];
+    el('reason').textContent=state.trend[1];
+    el('start').textContent=state.settings.running?'Stream stoppen':'Stream starten';
+    const items=state.events.map(event=>{
+      const li=document.createElement('li');
+      li.textContent=(event.test?'Test · ':'')+labels[event.kind]+' · '+event.name;
+      return li;
+    });
+    if(!items.length){const li=document.createElement('li');li.textContent='Noch keine Ereignisse';items.push(li);}
+    el('activity').replaceChildren(...items);
+    const latest=state.events[0];
+    if(latest&&latest.at>heard){heard=latest.at;if(latest.sound&&Date.now()-latest.at<1600)play(latest.kind);}
+    for(const key of keys){el(key).checked=state.settings[key];el(key).disabled=pending;}
+    el('start').disabled=pending;
+  }catch{el('mode').textContent='Regie nicht erreichbar';el('start').disabled=true;for(const key of keys)el(key).disabled=true;}
+  finally{loading=false;}
+}
+async function post(path,data){
+  if(pending)return;
+  pending=true;
+  el('start').disabled=true;
+  for(const key of keys)el(key).disabled=true;
+  el('message').textContent='';
+  try{
+    const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error);
+  }catch(error){el('message').textContent=error.message;}
+  finally{pending=false;await refresh();}
+}
+el('start').onclick=()=>post('/api/control',{running:!state.settings.running});
+for(const key of keys)el(key).onchange=event=>post('/api/control',{[key]:event.target.checked});
+for(const button of document.querySelectorAll('[data-kind]'))button.onclick=()=>{
+  audio??=new AudioContext();audio.resume().catch(()=>{});
+  post('/api/test',{kind:button.dataset.kind});
+};
+const image=el('scene');
+function nextFrame(){setTimeout(()=>{image.src='/scene.svg?t='+Date.now();},180);}
+image.onload=image.onerror=nextFrame;
+if(image.complete)nextFrame();
+refresh();setInterval(refresh,850);
+</script>
+</html>
