@@ -22,6 +22,18 @@ function summary(trades) {
   const volume=buy+sell;
   return {buy,sell,volume,cvd:buy-sell,imbalance:volume?(buy-sell)/volume:0,vwap:quantity?weighted/quantity:null,largest,count:trades.length};
 }
+const burstFloor={BTCUSDT:750000,ETHUSDT:350000,SOLUSDT:150000};
+export function detectBurst(symbol,at,tape){
+  const floor=burstFloor[symbol], start=at-15000, baselineStart=start-60000;
+  if(!floor||!tape||tape.start>baselineStart||Math.abs(at-tape.observed)>18000)return null;
+  const recent=summary(tape.trades.filter(x=>x.t>start&&x.t<=at));
+  const baseline=summary(tape.trades.filter(x=>x.t>baselineStart&&x.t<=start));
+  if(!baseline.volume||recent.count<25)return null;
+  const side=recent.buy>=recent.sell?'buy':'sell';
+  const amount=recent[side],share=amount/recent.volume,ratio=recent.volume/(baseline.volume/4);
+  if(amount<floor||share<.72||ratio<2.5)return null;
+  return {side,amount,share,ratio,seconds:15};
+}
 export function analyze(symbol,now,window,signals,history) {
   const tape=tapes.get(symbol), since=now.at-window;
   const usable=tape&&Math.abs(now.at-tape.observed)<18000;
@@ -64,6 +76,6 @@ export function analyze(symbol,now,window,signals,history) {
   const heatHistory=history.filter(x=>x.at>=since);
   const samples=heatHistory.filter((_,i)=>i%Math.max(1,Math.ceil(heatHistory.length/30))===0);
   if(samples.at(-1)!==now)samples.push(now);
-  return {flow:{...flow,covered,available:Boolean(usable),volumeRatio,move,oi,series},alerts,
+  return {burst:detectBurst(symbol,now.at,tape),flow:{...flow,covered,available:Boolean(usable),volumeRatio,move,oi,series},alerts,
     heat:samples.map(x=>({at:x.at,bid:x.bid.zones,ask:x.ask.zones,bidEdge:x.bid.edge,askEdge:x.ask.edge}))};
 }

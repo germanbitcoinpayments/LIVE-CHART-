@@ -22,3 +22,5 @@ Ringabstand bedeutet absolute Entfernung zum Marktpreis in Prozent. Kauforders e
 - **Open Interest** warnt ab einer absoluten relativen Änderung von 0,30 % im vollen Vergleichsfenster.
 
 Die Heatmap zeigt gespeicherte Orderbuch-Snapshots rund um den aktuellen Preis. Helligkeit entspricht der relativen Zonenmenge. Preis und CVD im Flow-Chart haben separate Skalen. Die Warnungen beschreiben beobachtete Kombinationen im Zeitfenster.
+
+Der Seitenalarm bewertet die letzten 15 Sekunden separat. Er setzt mindestens 25 Trades, mindestens 72 % Anteil einer Seite und mindestens das 2,5-Fache des Umsatztempos der vorangehenden Minute voraus. Der aggressive Umsatz der dominanten Seite muss zusätzlich mindestens 750.000 USDT bei BTC, 350.000 USDT bei ETH oder 150.000 USDT bei SOL betragen. Der Alarm benötigt lückenlose Handelsdaten für beide Abschnitte und einen aktuellen Feed.

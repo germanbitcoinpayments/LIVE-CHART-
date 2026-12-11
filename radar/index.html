@@ -184,19 +184,32 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 .heat-flash{animation:heat-in .75s ease-out both}@keyframes heat-in{from{stroke-opacity:1;stroke-width:3}to{stroke-opacity:.55;stroke-width:1}}
 @media(min-width:850px){.zone-overview{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.heat-flash{animation:none}}
+
+body{--phosphor:#57e878;--phosphor-core:#ccffbd;--phosphor-deep:#0e421a;--phosphor-faint:#05150a}
+body[data-burst=sell]{--phosphor:#ff334d;--phosphor-core:#ffd1d6;--phosphor-deep:#5e0918;--phosphor-faint:#180408;background:#19060a}
+body[data-burst=buy]{--phosphor:#71ff50;--phosphor-core:#e1ffd0;--phosphor-deep:#175e14;--phosphor-faint:#061807;background:#061707}
+body[data-burst] header,body[data-burst] .overview,body[data-burst] .card,body[data-burst] .layout{border-color:color-mix(in srgb,var(--phosphor) 50%,#171c1e)}
+body[data-burst] .card-head,body[data-burst] .overview>div,body[data-burst] header{background:color-mix(in srgb,var(--phosphor-deep) 46%,#101418)}
+body[data-burst] .layout{background:color-mix(in srgb,var(--phosphor-deep) 40%,#111519)}
+.burst-banner{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;padding:9px 13px;margin:0 0 11px;background:var(--phosphor-deep);border:1px solid var(--phosphor);color:#fff;font-size:12px}
+.burst-banner strong{font:700 13px var(--mono);letter-spacing:.055em;text-transform:uppercase}
+.radar-card .plot{background:radial-gradient(ellipse,var(--phosphor-faint),#020405 76%);border-top:1px solid #222925}
+.scope-grid{color:var(--phosphor)}.scope-outer{stroke:var(--phosphor);filter:drop-shadow(0 0 4px var(--phosphor))}
+.beam-edge{stroke:var(--phosphor-core);filter:drop-shadow(0 0 5px var(--phosphor))}
+body[data-burst] #trails{opacity:.9}.scope-label{paint-order:stroke;stroke:#040907;stroke-width:2px}
 </style>
 </head>
 <body>
 <header><div class="wrap nav"><div class="brand"><svg class="icon" viewBox="0 0 32 32" fill="none" stroke="currentColor"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8" opacity=".55"/><path d="M16 16l9-10M16 3v26M3 16h26" opacity=".55"/><circle cx="22" cy="10" r="2" fill="currentColor"/></svg>Positionsradar</div><span class="feed" id="feed" role="status">VERBINDET</span></div></header>
 <main class="wrap">
 <div class="intro"><h1>Positionsradar</h1><div class="controls"><select id="market" aria-label="Markt"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="SOLUSDT">SOL / USDT</option></select><div class="windows" aria-label="Vergleichszeitraum"><button data-window="1" aria-pressed="true">1m</button><button data-window="5" aria-pressed="false">5m</button><button data-window="15" aria-pressed="false">15m</button></div><button id="open-settings" class="icon-button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#141b1c"/><circle cx="15" cy="12" r="2" fill="#141b1c"/><circle cx="10" cy="18" r="2" fill="#141b1c"/></svg></button></div></div>
-<section class="overview" aria-label="Marktlage"><div class="situation"><span class="eyebrow"><span id="situation-dot"></span> Marktlage</span><strong id="situation-title" aria-live="polite">Warte auf Marktdaten</strong><span id="situation-note" class="muted"></span><div class="state-meter" id="state-meter" role="img" aria-label="Anteil Kauf- und Verkaufsumsatz" hidden><i></i></div></div><div class="overview-stat"><small>Marktpreis</small><strong id="price">–</strong><span id="price-change">–</span><svg id="mini-price-change" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Preisverlauf"></svg></div><div class="overview-stat"><small>Volumen</small><strong id="hero-volume">–</strong><span id="hero-factor">–</span><svg id="mini-hero-factor" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Volumenverlauf"></svg></div><div class="overview-stat"><small>Offene Kontrakte</small><strong id="oi">–</strong><span id="hero-oi-note">Open Interest</span><svg id="mini-hero-oi-note" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Verlauf offener Kontrakte"></svg></div></section>
+<div class="burst-banner" id="burst-banner" role="status" hidden><strong id="burst-title"></strong><span id="burst-proof"></span></div><section class="overview" aria-label="Marktlage"><div class="situation"><span class="eyebrow"><span id="situation-dot"></span> Marktlage</span><strong id="situation-title" aria-live="polite">Warte auf Marktdaten</strong><span id="situation-note" class="muted"></span><div class="state-meter" id="state-meter" role="img" aria-label="Anteil Kauf- und Verkaufsumsatz" hidden><i></i></div></div><div class="overview-stat"><small>Marktpreis</small><strong id="price">–</strong><span id="price-change">–</span><svg id="mini-price-change" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Preisverlauf"></svg></div><div class="overview-stat"><small>Volumen</small><strong id="hero-volume">–</strong><span id="hero-factor">–</span><svg id="mini-hero-factor" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Volumenverlauf"></svg></div><div class="overview-stat"><small>Offene Kontrakte</small><strong id="oi">–</strong><span id="hero-oi-note">Open Interest</span><svg id="mini-hero-oi-note" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Verlauf offener Kontrakte"></svg></div></section>
 <div class="layout">
 <section class="card radar-card"><div class="card-head"><h2>Sonar</h2><span class="meta" id="snapshot">Warte auf Marktdaten</span></div>
 <div class="radar-key"><b>← Kauforders</b><span>Mitte = Kurs · Ringe = Abstand</span><b>Verkaufsorders →</b></div><div class="plot"><svg id="radar" viewBox="105 -5 590 575" role="group" aria-label="Klickbare Signale nach Abstand zum Marktpreis">
 <defs>
 <linearGradient id="flange" x2="0.8" y2="1"><stop stop-color="#8b9399"/><stop offset=".24" stop-color="#454d52"/><stop offset=".57" stop-color="#171b1f"/><stop offset="1" stop-color="#565f66"/></linearGradient>
-<radialGradient id="glass"><stop stop-color="#183e29"/><stop offset=".76" stop-color="#0b2317"/><stop offset="1" stop-color="#05130d"/></radialGradient>
+<radialGradient id="glass"><stop style="stop-color:var(--phosphor-deep)"/><stop offset=".75" style="stop-color:var(--phosphor-faint)"/><stop offset="1" stop-color="#020404"/></radialGradient>
 <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4" stroke="#010905" stroke-opacity=".35"/></pattern>
 <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1b3038" opacity=".38"/></pattern><linearGradient id="beam"><stop stop-color="#6df7b5" stop-opacity=".02"/><stop offset="1" stop-color="#6df7b5" stop-opacity=".17"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>
 <circle cx="400" cy="282" r="277" fill="#0a0c0e" stroke="#858e94" stroke-width="2"/>
@@ -205,8 +218,8 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 <circle cx="400" cy="282" r="254" fill="url(#glass)" stroke="#090f0a" stroke-width="4"/>
 <circle cx="400" cy="282" r="250" fill="url(#grid)"/>
 <circle cx="400" cy="282" r="250" fill="url(#scanlines)" pointer-events="none"/>
-<g id="scope-bolts"></g><g id="rings"></g>
-<path id="beam-layer" class="sweep" d="M400 282 L258 92 A238 238 0 0 1 400 44 Z" fill="url(#beam)" stroke="#61e2a4" stroke-opacity=".16"/>
+<g id="scope-bolts"></g><circle cx="400" cy="282" r="238" class="scope-outer" fill="none" stroke-width="1.7"/><g id="rings" class="scope-grid"></g>
+<g id="beam-layer" class="sweep scope-grid"></g>
 <g id="trails" class="radar-trails"></g><g id="echoes"></g><circle cx="400" cy="282" r="5" fill="#b9ffe1" pointer-events="none"/><text id="center" x="400" y="307" text-anchor="middle" fill="#d0ebe4" font-family="monospace" font-size="13" paint-order="stroke" stroke="#0a1419" stroke-width="5" pointer-events="none">MARKTPREIS</text>
 </svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div><div class="instrument-controls"><label><input id="show-trails" type="checkbox" checked> Echos</label><label><input id="show-beam" type="checkbox" checked> Scanstrahl</label><div class="sonar-audio"><button id="sonar-toggle" type="button" aria-pressed="true">Ton an</button><button id="sonar-test" type="button">Ping testen</button></div><span class="sonar-message" id="sonar-message" role="status" hidden></span></div></section>
 <aside class="aside">
@@ -252,23 +265,33 @@ for(let i=0;i<8;i++){
   bolt.append(svg('circle',{r:4.2,fill:'#a7b0b6',stroke:'#1f2529','stroke-width':.85}),svg('path',{d:'M-2.8 0H2.8',stroke:'#333b40','stroke-width':1.2}));
   $('scope-bolts').append(bolt);
 }
+for(let i=0;i<18;i++){
+  const position=(step)=>{const a=-Math.PI/2-(18-step)*Math.PI/90;return (400+238*Math.cos(a))+' '+(282+238*Math.sin(a));};
+  $('beam-layer').append(svg('path',{d:'M400 282 L'+position(i)+' A238 238 0 0 1 '+position(i+1)+' Z',fill:'currentColor',opacity:.015+.34*(i/17)**2}));
+}
+$('beam-layer').append(svg('path',{d:'M400 282V44',class:'beam-edge','stroke-width':1.8}));
 function renderRings(range){
   if(ringState===range)return;
   ringState=range;
   const grid=$('rings');grid.replaceChildren();
-  for(let i=1;i<=4;i++){
-    const r=59.5*i;
-    grid.append(svg('circle',{cx:400,cy:282,r,fill:'none',stroke:'#66b39d','stroke-opacity':i===4?.85:.55}));
-    if(range){
-      const label=svg('text',{x:412,y:282-r+14,fill:'#88a9ad','font-size':11,'font-family':'monospace'});
-      label.textContent=fmt(range*i/4)+' %';grid.append(label);
+  for(let i=1;i<=8;i++){
+    const r=29.75*i;
+    grid.append(svg('circle',{cx:400,cy:282,r,fill:'none',stroke:'currentColor','stroke-width':i%4===0?1.35:.65,'stroke-opacity':i%2===0?.6:.32}));
+    if(range&&i%2===0){
+      const label=svg('text',{x:405,y:282-r+11,fill:'currentColor','font-size':9,'font-family':'monospace',class:'scope-label'});
+      label.textContent=fmt(range*i/8)+' %';grid.append(label);
     }
   }
   for(let i=0;i<144;i++){
-    const t=i*Math.PI/72,r=i%4===0?228:234;
-    grid.append(svg('line',{x1:400+r*Math.cos(t),y1:282+r*Math.sin(t),x2:400+238*Math.cos(t),y2:282+238*Math.sin(t),stroke:'#82d9b8'}));
+    const t=i*Math.PI/72-Math.PI/2, major=i%4===0,r=major?239:241;
+    const c=Math.cos(t),d=Math.sin(t);
+    grid.append(svg('line',{x1:400+r*c,y1:282+r*d,x2:400+245*c,y2:282+245*d,stroke:'currentColor','stroke-opacity':major?.9:.55}));
+    if(!major)continue;
+    const cardinal=i%36===0;
+    grid.append(svg('line',{x1:400,y1:282,x2:400+237*c,y2:282+237*d,stroke:'currentColor','stroke-width':cardinal?1.25:.6,'stroke-opacity':cardinal?.86:.33}));
+    const label=svg('text',{x:400+252*c,y:285+252*d,fill:'currentColor','font-size':7,'text-anchor':'middle','font-family':'monospace'});
+    label.textContent=String(i*2.5).padStart(3,'0');grid.append(label);
   }
-  grid.append(svg('path',{d:'M162 282H638M400 44V520',stroke:'#66b39d','stroke-dasharray':'4 5'}));
 }
 for(const [kind,[label,description,color]] of Object.entries(kinds)){
   const button=document.createElement('button');button.type='button';button.title=description;button.dataset.kind=kind;
@@ -334,7 +357,8 @@ function render(){
   if(!items.length){const empty=document.createElement('div');empty.className='detail';empty.textContent=data.at?'Keine Signale in dieser Auswahl.':'Der Datenfeed wird geladen.';signals.append(empty);}
   for(const item of items){
     const [label]=kinds[item.kind];
-    const color=item.side==='bid'?'#65efd2':'#ffaf66';
+    const alarm=data.status==='ready'?data.burst?.side:null;
+    const color=alarm==='sell'&&item.side==='ask'?'#ff5366':alarm==='buy'&&item.side==='bid'?'#8cff5b':item.side==='bid'?'#70f6b3':'#ffb56e';
     const lane=((Math.abs(Math.round(item.price/data.step))*37+Object.keys(kinds).indexOf(item.kind)*13)%97)/96-.5;
     const angle=(item.side==='bid'?Math.PI:0)+lane*2.35;
     const point=p=>{const r=Math.max(17,Math.min(236,distance(p)/range*238));return [400+r*Math.cos(angle),282+r*Math.sin(angle)];};
@@ -359,7 +383,7 @@ function render(){
       const [tx,ty]=point(item.to);
       echo.append(svg('path',{d:'M0 0L'+(tx-x)+' '+(ty-y),fill:'none',stroke:color,'stroke-width':2,'stroke-dasharray':'4 3'}));
     }
-    echo.append(svg('circle',{r:Math.max(14,size+3),fill:'transparent'}),svg('circle',{r:size+5,fill:color,opacity:.14,filter:'url(#glow)'}),svg('circle',{r:size,fill:color,opacity:.29}),svg('circle',{r:size,fill:'none',stroke:active?'#fff':color,'stroke-width':1.4,class:'echo-point'}));
+    echo.append(svg('circle',{r:Math.max(14,size+3),fill:'transparent'}),svg('circle',{r:size+5,fill:color,opacity:.34,filter:'url(#glow)'}),svg('circle',{r:size,fill:color,opacity:.29}),svg('circle',{r:size,fill:'none',stroke:active?'#fff':color,'stroke-width':1.4,class:'echo-point'}));
     const glyph=svg('text',{class:'glyph',y:4,'text-anchor':'middle',fill:'#f1fffa','font-family':'monospace','font-weight':'bold','font-size':12});
     glyph.textContent={stack:'●',add:'+',remove:'−',move:'→'}[item.kind];echo.append(glyph);
     if(active||(radarIds.has(item.id)&&!labeled.has(item.side)&&Math.abs(x-400)>47)){
@@ -387,6 +411,14 @@ function render(){
 const alertColors={stack:'#61c7ff',volume:'#ffcb60',divergence:'#d598ff',alignment:'#94ff68'};
 const compactAmount=new Intl.NumberFormat('de-DE',{notation:'compact',maximumFractionDigits:2});
 function renderSituation(data){
+  const burst=data.status==='ready'?data.burst:null;
+  if(burst)document.body.dataset.burst=burst.side;
+  else delete document.body.dataset.burst;
+  $('burst-banner').hidden=!burst;
+  if(burst){
+    $('burst-title').textContent=burst.side==='sell'?'Alarm · Verkaufswelle':'Alarm · Kaufwelle';
+    $('burst-proof').textContent=compactAmount.format(burst.amount)+' USDT in '+burst.seconds+' Sek. · '+fmt(burst.share*100)+' % Anteil · '+fmt(burst.ratio)+'× Volumentempo';
+  }
   const flow=data.flow, alerts=data.alerts??[];
   const pressure=flow?.available&&flow.volume>0?flow.imbalance:null;
   const divergence=alerts.find(alert=>alert.type==='divergence');
