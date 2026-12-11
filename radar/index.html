@@ -190,7 +190,7 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 <g id="scope-bolts"></g><g id="rings"></g>
 <path id="beam-layer" class="sweep" d="M400 282 L258 92 A238 238 0 0 1 400 44 Z" fill="url(#beam)" stroke="#61e2a4" stroke-opacity=".16"/>
 <g id="trails" class="radar-trails"></g><g id="echoes"></g><circle cx="400" cy="282" r="5" fill="#b9ffe1" pointer-events="none"/><text id="center" x="400" y="307" text-anchor="middle" fill="#d0ebe4" font-family="monospace" font-size="13" paint-order="stroke" stroke="#0a1419" stroke-width="5" pointer-events="none">MARKTPREIS</text>
-</svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div><div class="instrument-controls"><label><input id="show-trails" type="checkbox" checked> Echos</label><label><input id="show-beam" type="checkbox" checked> Scanstrahl</label><div class="sonar-audio"><button id="sonar-toggle" type="button" aria-pressed="false">Ton aus</button><button id="sonar-test" type="button">Ping testen</button></div><span class="sonar-message" id="sonar-message" role="status" hidden></span></div></section>
+</svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div><div class="instrument-controls"><label><input id="show-trails" type="checkbox" checked> Echos</label><label><input id="show-beam" type="checkbox" checked> Scanstrahl</label><div class="sonar-audio"><button id="sonar-toggle" type="button" aria-pressed="true">Ton an</button><button id="sonar-test" type="button">Ping testen</button></div><span class="sonar-message" id="sonar-message" role="status" hidden></span></div></section>
 <aside class="aside">
 <section class="card warnings"><div class="card-head"><h2>Warnungen</h2><span class="count-pill" id="alert-count">0</span></div><div id="alerts"></div><div id="alert-detail" class="detail" hidden></div></section>
 <section id="signal-detail-card" class="card" hidden><div class="card-head"><h2 id="detail-title">Signaldetails</h2><button id="clear-signal" class="close-button" aria-label="Signaldetails schließen">×</button></div><div id="detail" class="detail"></div></section>
@@ -643,20 +643,47 @@ function drawInstruments(flow){
   }
 }
 
-let sonarContext,sonarGain,sonarEnabled=false,sonarPending=false,lastEcho=0;
+const sonarSetting='positions-radar-muted';
+function mutedPreference(){
+  try{return localStorage.getItem(sonarSetting)==='true';}catch{return false;}
+}
+let sonarContext,sonarGain,sonarEnabled=!mutedPreference(),testWhenReady=false,lastEcho=0;
 const seenEchoes=new Map();
 const sonarMotion=matchMedia('(prefers-reduced-motion: reduce)');
-async function prepareSonar(){
-  const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio)throw Error('Dieser Browser unterstützt den Sonarton nicht.');
-  if(!sonarContext){
-    sonarContext=new Audio();
-    sonarGain=sonarContext.createGain();
-    sonarGain.gain.value=0;
-    sonarGain.connect(sonarContext.destination);
-  }
-  await sonarContext.resume();
-  if(sonarContext.state!=='running')throw Error('Ton konnte nicht gestartet werden.');
+function showSonarState(){
+  const toggle=$('sonar-toggle');
+  toggle.textContent=sonarEnabled?'Ton an':'Ton aus';
+  toggle.setAttribute('aria-pressed',String(sonarEnabled));
+}
+function sonarReady(){
+  if(sonarContext.state!=='running')return;
+  $('sonar-message').hidden=true;
+  if(sonarEnabled||testWhenReady)sonarPing();
+  testWhenReady=false;
+}
+function requestSonar(test=false){
+  const message=$('sonar-message');
+  try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)throw Error('Dieser Browser unterstützt den Sonarton nicht.');
+    if(!sonarContext){
+      sonarContext=new Audio();
+      sonarGain=sonarContext.createGain();
+      sonarGain.gain.value=0;
+      sonarGain.connect(sonarContext.destination);
+      sonarContext.addEventListener('statechange',sonarReady);
+    }
+    if(sonarContext.state==='running'){
+      message.hidden=true;
+      if(test||sonarEnabled)sonarPing();
+      return;
+    }
+    testWhenReady||=test;
+    message.textContent='Ton startet bei der ersten Interaktion.';
+    message.hidden=false;
+    // Some browsers leave this promise pending until a user gesture.
+    sonarContext.resume().catch(()=>{});
+  }catch(error){message.textContent=error.message;message.hidden=false;}
 }
 function sonarPing(kind='scan'){
   if(sonarContext?.state!=='running')return;
@@ -692,33 +719,28 @@ function markSonarSignals(data){
     lastEcho=now;sonarPing('echo');
   }
 }
-async function sonarAction(test){
-  if(sonarPending)return;
-  if(sonarEnabled&&!test){
-    sonarEnabled=false;
+$('sonar-toggle').onclick=()=>{
+  sonarEnabled=!sonarEnabled;
+  try{localStorage.setItem(sonarSetting,String(!sonarEnabled));}catch{}
+  showSonarState();
+  if(sonarEnabled){requestSonar();return;}
+  testWhenReady=false;
+  $('sonar-message').hidden=true;
+  if(sonarContext){
     const now=sonarContext.currentTime;
     sonarGain.gain.cancelScheduledValues(now);
     sonarGain.gain.setTargetAtTime(0,now,.015);
-    $('sonar-toggle').textContent='Ton aus';
-    $('sonar-toggle').setAttribute('aria-pressed','false');
-    return;
   }
-  sonarPending=true;
-  const message=$('sonar-message');
-  message.hidden=true;
-  try{
-    await prepareSonar();
-    if(!test){
-      sonarEnabled=true;
-      $('sonar-toggle').textContent='Ton an';
-      $('sonar-toggle').setAttribute('aria-pressed','true');
-    }
-    sonarPing();
-  }catch(error){message.textContent=error.message;message.hidden=false;}
-  finally{sonarPending=false;}
+};
+$('sonar-test').onclick=()=>requestSonar(true);
+function unlockSonar(event){
+  if(!sonarEnabled||sonarContext?.state==='running'||event.target.closest?.('.sonar-audio'))return;
+  requestSonar();
 }
-$('sonar-toggle').onclick=()=>sonarAction(false);
-$('sonar-test').onclick=()=>sonarAction(true);
+document.addEventListener('click',unlockSonar);
+document.addEventListener('keydown',unlockSonar);
+showSonarState();
+if(sonarEnabled)requestSonar();
 function sweepPing(){
   if(sonarEnabled&&!document.hidden)sonarPing();
 }
