@@ -35,9 +35,9 @@ export function analyze(symbol,now,window,signals,history) {
   const baseline=history.findLast(x=>x.at<=since);
   const oi=baseline?.oi>0?(now.oi/baseline.oi-1)*100:null;
   const alerts=[];
-  const add=(id,type,title,reason,values)=>alerts.push({id,type,title,reason,values});
+  const add=(id,type,title,reason,values,signalId)=>alerts.push({id,type,title,reason,values,signalId});
   const wall=signals.find(x=>x.kind==='stack'&&x.after*x.price>=250000);
-  if(wall)add('wall','stack','Große Liquiditätszone','Mindestens 250.000 USDT offene Limitorders in einer Preiszone.',[['Preiszone',wall.price,'USDT'],['Orderwert',wall.after*wall.price,'USDT']]);
+  if(wall)add('wall','stack','Große Liquiditätszone','Mindestens 250.000 USDT offene Limitorders in einer Preiszone.',[['Preiszone',wall.price,'USDT'],['Orderwert',wall.after*wall.price,'USDT']],wall.id);
   if(covered&&volumeRatio>=2&&flow.volume>=50000)add('volume','volume','Volumensprung','Mindestens doppelt so viel Umsatz wie im vorherigen gleich langen Fenster.',[['Volumen',flow.volume,'USDT'],['Vergleich',volumeRatio,'×']]);
   if(covered&&flow.largest>=250000)add('large','volume','Großer Einzeltrade','Ein einzelner öffentlicher Trade erreichte mindestens 250.000 USDT.',[['Größter Trade',flow.largest,'USDT']]);
   if(covered&&flow.count>=20&&Math.abs(move)>=.08&&Math.abs(flow.imbalance)>=.12){
