@@ -164,6 +164,8 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 .zone-pick:hover,.zone-pick[aria-pressed=true]{background:#1b292e;border-color:var(--zone-color)}
 .zone-pick span{color:var(--zone-color);font-size:12px}.zone-pick strong{font:600 clamp(13px,3vw,20px) var(--mono);overflow-wrap:anywhere}.zone-pick small{color:#c6d3d8;font-size:11px}.zone-pick:disabled{opacity:.65;cursor:default}
 .heat-details summary{padding:10px 14px;border-top:1px solid #344147;color:#cedae0;font-size:12px}.heat-key{padding:0 13px 10px;margin:0;color:#aabdc7;font-size:11px}.liquidity #heat-hint{min-height:36px}
+
+.sonar-audio{display:flex;align-items:center;gap:6px}.sonar-audio button{padding:4px 8px;border:1px solid #48545a;border-radius:4px;background:#1a2226;color:#e5efee;font:inherit}.sonar-audio button[aria-pressed=true]{color:#8bf4bd;border-color:#487b66}.sonar-audio button:disabled{opacity:.55}.sonar-message{padding-inline:6px;color:#c3d5d8}
 </style>
 </head>
 <body>
@@ -188,7 +190,7 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 <g id="scope-bolts"></g><g id="rings"></g>
 <path id="beam-layer" class="sweep" d="M400 282 L258 92 A238 238 0 0 1 400 44 Z" fill="url(#beam)" stroke="#61e2a4" stroke-opacity=".16"/>
 <g id="trails" class="radar-trails"></g><g id="echoes"></g><circle cx="400" cy="282" r="5" fill="#b9ffe1" pointer-events="none"/><text id="center" x="400" y="307" text-anchor="middle" fill="#d0ebe4" font-family="monospace" font-size="13" paint-order="stroke" stroke="#0a1419" stroke-width="5" pointer-events="none">MARKTPREIS</text>
-</svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div><div class="instrument-controls"><label><input id="show-trails" type="checkbox" checked> Echos</label><label><input id="show-beam" type="checkbox" checked> Scanstrahl</label></div></section>
+</svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div><div class="instrument-controls"><label><input id="show-trails" type="checkbox" checked> Echos</label><label><input id="show-beam" type="checkbox" checked> Scanstrahl</label><div class="sonar-audio"><button id="sonar-toggle" type="button" aria-pressed="false">Ton aus</button><button id="sonar-test" type="button">Ping testen</button></div><span class="sonar-message" id="sonar-message" role="status" hidden></span></div></section>
 <aside class="aside">
 <section class="card warnings"><div class="card-head"><h2>Warnungen</h2><span class="count-pill" id="alert-count">0</span></div><div id="alerts"></div><div id="alert-detail" class="detail" hidden></div></section>
 <section id="signal-detail-card" class="card" hidden><div class="card-head"><h2 id="detail-title">Signaldetails</h2><button id="clear-signal" class="close-button" aria-label="Signaldetails schließen">×</button></div><div id="detail" class="detail"></div></section>
@@ -641,6 +643,87 @@ function drawInstruments(flow){
   }
 }
 
+let sonarContext,sonarGain,sonarEnabled=false,sonarPending=false,lastEcho=0;
+const seenEchoes=new Map();
+const sonarMotion=matchMedia('(prefers-reduced-motion: reduce)');
+async function prepareSonar(){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)throw Error('Dieser Browser unterstützt den Sonarton nicht.');
+  if(!sonarContext){
+    sonarContext=new Audio();
+    sonarGain=sonarContext.createGain();
+    sonarGain.gain.value=0;
+    sonarGain.connect(sonarContext.destination);
+  }
+  await sonarContext.resume();
+  if(sonarContext.state!=='running')throw Error('Ton konnte nicht gestartet werden.');
+}
+function sonarPing(kind='scan'){
+  if(sonarContext?.state!=='running')return;
+  const now=sonarContext.currentTime;
+  const echo=kind==='echo';
+  const base=echo?1170:770;
+  sonarGain.gain.cancelScheduledValues(now);
+  sonarGain.gain.setTargetAtTime(.42,now,.012);
+  for(const [offset,strength,decay] of [[0,1,.43],[.19,.25,.32],[.36,.10,.26]]){
+    const t=now+offset;
+    const oscillator=sonarContext.createOscillator(), envelope=sonarContext.createGain();
+    oscillator.type='sine';
+    oscillator.frequency.setValueAtTime(base,t);
+    oscillator.frequency.exponentialRampToValueAtTime(base*(echo?.80:.93),t+decay);
+    envelope.gain.setValueAtTime(.0001,t);
+    envelope.gain.exponentialRampToValueAtTime((echo?.23:.33)*strength,t+.018);
+    envelope.gain.exponentialRampToValueAtTime(.0001,t+decay);
+    oscillator.connect(envelope).connect(sonarGain);
+    oscillator.start(t);oscillator.stop(t+decay+.02);
+  }
+}
+function markSonarSignals(data){
+  if(data.status!=='ready'){seenEchoes.clear();return;}
+  const now=Date.now();
+  const hadSignals=seenEchoes.size>0;
+  let fresh=false;
+  for(const signal of data.signals){
+    if(!seenEchoes.has(signal.id)&&enabled.has(signal.kind))fresh=true;
+    seenEchoes.set(signal.id,now);
+  }
+  for(const [id,at] of seenEchoes)if(now-at>90000)seenEchoes.delete(id);
+  if(sonarEnabled&&!document.hidden&&hadSignals&&fresh&&now-lastEcho>=6000){
+    lastEcho=now;sonarPing('echo');
+  }
+}
+async function sonarAction(test){
+  if(sonarPending)return;
+  if(sonarEnabled&&!test){
+    sonarEnabled=false;
+    const now=sonarContext.currentTime;
+    sonarGain.gain.cancelScheduledValues(now);
+    sonarGain.gain.setTargetAtTime(0,now,.015);
+    $('sonar-toggle').textContent='Ton aus';
+    $('sonar-toggle').setAttribute('aria-pressed','false');
+    return;
+  }
+  sonarPending=true;
+  const message=$('sonar-message');
+  message.hidden=true;
+  try{
+    await prepareSonar();
+    if(!test){
+      sonarEnabled=true;
+      $('sonar-toggle').textContent='Ton an';
+      $('sonar-toggle').setAttribute('aria-pressed','true');
+    }
+    sonarPing();
+  }catch(error){message.textContent=error.message;message.hidden=false;}
+  finally{sonarPending=false;}
+}
+$('sonar-toggle').onclick=()=>sonarAction(false);
+$('sonar-test').onclick=()=>sonarAction(true);
+function sweepPing(){
+  if(sonarEnabled&&!document.hidden)sonarPing();
+}
+$('beam-layer').addEventListener('animationiteration',sweepPing);
+setInterval(()=>{if(sonarMotion.matches)sweepPing();},16000);
 async function refresh(){
   const ticket=++version;
   controller?.abort();
@@ -651,10 +734,10 @@ async function refresh(){
     const result=await response.json();
     if(ticket!==version)return;
     if(snapshot?.at===result.at&&snapshot?.status===result.status)return;
-    snapshot=result;render();
+    markSonarSignals(result);snapshot=result;render();
   }catch{if(ticket===version){if(snapshot)snapshot={...snapshot,status:'stale'};render();}}
 }
-function reset(){snapshot=null;selected=null;selectedAlert=null;bookZone=null;rangeState=null;render();refresh();}
+function reset(){snapshot=null;selected=null;selectedAlert=null;bookZone=null;rangeState=null;seenEchoes.clear();render();refresh();}
 $('market').onchange=reset;
 for(const button of document.querySelectorAll('[data-window]'))button.onclick=()=>{
   minutes=Number(button.dataset.window);
@@ -666,7 +749,7 @@ $('show-trails').onchange=render;
 $('show-all').onchange=render;
 $('clear-signal').onclick=()=>{selected=null;render();$('open-settings').focus({preventScroll:true});};
 $('open-settings').onclick=()=>$('settings').showModal();
-$('show-beam').onchange=()=>{$('beam-layer').style.display=$('show-beam').checked?'':'none';};
+$('show-beam').onchange=()=>{$('beam-layer').style.opacity=$('show-beam').checked?'':'0';};
 render();refresh();setInterval(()=>{if(!document.hidden)refresh();},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 </script>
