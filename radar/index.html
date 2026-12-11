@@ -158,6 +158,12 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 .more-alerts summary{padding:7px 12px;color:#b9c9d0;font-size:11px}.spot-label{paint-order:stroke;stroke:#0a1518;stroke-width:3px;pointer-events:none}
 .analytics .card,.aside .card{box-shadow:none}.aside .card-head,.analytics .card-head{background:#151a1e}.state-meter::after{background:#ffad66}
 @media(max-width:620px){.liquidity .book-row{font-size:10px;padding-inline:5px}}
+
+.zone-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.zone-pick{background:#10191d;border:1px solid #334249;border-left:3px solid var(--zone-color);border-radius:4px;padding:10px;text-align:left;display:grid;gap:4px;min-width:0}
+.zone-pick:hover,.zone-pick[aria-pressed=true]{background:#1b292e;border-color:var(--zone-color)}
+.zone-pick span{color:var(--zone-color);font-size:12px}.zone-pick strong{font:600 clamp(13px,3vw,20px) var(--mono);overflow-wrap:anywhere}.zone-pick small{color:#c6d3d8;font-size:11px}.zone-pick:disabled{opacity:.65;cursor:default}
+.heat-details summary{padding:10px 14px;border-top:1px solid #344147;color:#cedae0;font-size:12px}.heat-key{padding:0 13px 10px;margin:0;color:#aabdc7;font-size:11px}.liquidity #heat-hint{min-height:36px}
 </style>
 </head>
 <body>
@@ -193,9 +199,13 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 </div>
 <dialog id="settings"><form method="dialog"><div class="card-head"><h2>Radar einstellen</h2><button class="close-button" aria-label="Schließen">×</button></div><div class="channels"><label>Alle Signale im Radar<input id="show-all" type="checkbox"></label></div><div class="dialog-actions"><button>Fertig</button></div></form></dialog>
 <div class="analytics">
-<section class="card liquidity"><div class="card-head"><h2>Liquidität nach Preis</h2><span class="meta">Orderwert in USDT</span></div>
-<div class="liquidity-grid"><div class="liquidity-labels"><b>Orderbuch jetzt</b><b>Heatmap · Zeit →</b></div><div id="book"></div><svg id="heat" viewBox="0 0 640 340" preserveAspectRatio="none" role="img" aria-label="Historische Orderbuchtiefe auf derselben Preisachse"></svg><div class="heat-clock"><span id="heat-start"></span><span id="heat-end"></span></div></div>
-<p class="heat-hint" id="heat-hint">Kauf türkis · Verkauf orange</p><div class="heat-scale" aria-label="Intensität der Orderwerte"><span>0</span><i aria-hidden="true"></i><span id="heat-max">–</span></div></section>
+<section class="card liquidity"><div class="card-head"><h2>Wo liegen viele Orders?</h2><span class="meta">Nahe am Kurs</span></div>
+<div class="zone-overview" id="zone-overview"></div>
+<p class="heat-hint" id="heat-hint">Wähle eine Zone, um ihre Veränderung zu sehen.</p>
+<details class="heat-details"><summary>Heatmap und alle Preisstufen anzeigen</summary>
+<div class="liquidity-grid"><div class="liquidity-labels"><b>Orderbuch jetzt</b><b>Heatmap · früher → jetzt</b></div><div id="book"></div><svg id="heat" viewBox="0 0 640 340" preserveAspectRatio="none" role="img" aria-label="Historische Orderbuchtiefe auf derselben Preisachse"></svg><div class="heat-clock"><span id="heat-start"></span><span id="heat-end"></span></div></div>
+<div class="heat-scale" aria-label="Intensität der Orderwerte"><span>0</span><i aria-hidden="true"></i><span id="heat-max">–</span></div><p class="heat-key">Je heller, desto mehr Orders. Türkis = Kauf · Orange = Verkauf.</p>
+</details></section>
 <section class="card flow-panel"><div class="card-head"><h2>Trade-Flow</h2><span id="flow-state" class="meta">Warte auf Trades</span></div><svg id="flow-chart" viewBox="0 0 640 343" role="img" aria-label="Preis, kumuliertes Volumendelta und Handelsvolumen"></svg><div class="scrub"><input id="scrub" type="range" min="0" max="23" value="23" aria-label="Zeitpunkt in den Diagrammen"><output id="reading"></output></div><details class="metric-drawer"><summary>Messwerte</summary><div class="metrics" id="metrics"></div></details></section>
 
 </div>
@@ -490,12 +500,13 @@ function renderAnalytics(data,selectedSignal){
 function drawLiquidity(data,selectedSignal){
   const heat=$('heat'),book=$('book'),frames=data.heat??[];
   const focus=document.activeElement?.dataset.book;
-  heat.replaceChildren();book.replaceChildren();
+  const overview=$('zone-overview'), cardFocus=document.activeElement?.dataset.zoneSide;
+  heat.replaceChildren();book.replaceChildren();overview.replaceChildren();
   $('heat-start').textContent=frames.length?new Date(frames[0].at).toLocaleTimeString('de-DE'):'';
   $('heat-end').textContent=frames.length?new Date(frames.at(-1).at).toLocaleTimeString('de-DE'):'';
   $('heat-max').textContent='–';
-  $('heat-hint').textContent='Kauf türkis · Verkauf orange';
-  if(!frames.length){book.textContent='Warte auf Orderbuch';return;}
+  $('heat-hint').textContent='Wähle eine Zone, um ihre Veränderung zu sehen.';
+  if(!frames.length){overview.textContent='Warte auf Orderbuch';book.textContent='Warte auf Orderbuch';return;}
   const focusPrice=selectedSignal?.price??bookZone?.price;
   const center=focusPrice?Math.round(focusPrice/data.step-.5):Math.floor(data.price/data.step);
   const keys=Array.from({length:17},(_,index)=>center+8-index);
@@ -503,15 +514,38 @@ function drawLiquidity(data,selectedSignal){
   const max=Math.max(1,...frames.flatMap(frame=>keys.map(key=>value(frame,key))));
   const latest=frames.at(-1);
   $('heat-max').textContent=compactAmount.format(max)+' USDT';
+  const marketCenter=Math.floor(data.price/data.step);
+  for(const [side,label,color] of [['bid','Stärkste Kaufzone','#65efd2'],['ask','Stärkste Verkaufszone','#ffaf66']]){
+    const levels=Object.entries(latest[side]).map(([key,qty])=>({key:Number(key),qty}))
+      .filter(level=>Math.abs(level.key-marketCenter)<=8);
+    const top=levels.sort((a,b)=>b.qty*(b.key+.5)-a.qty*(a.key+.5))[0];
+    const button=document.createElement('button'),name=document.createElement('span'),price=document.createElement('strong'),amount=document.createElement('small');
+    button.className='zone-pick';button.dataset.zoneSide=side;button.style.setProperty('--zone-color',color);
+    name.textContent=label;
+    const zone=top?(top.key+.5)*data.step:null;
+    button.disabled=zone===null;
+    button.setAttribute('aria-pressed',String(zone!==null&&zone===focusPrice));
+    price.textContent=zone===null?'Keine Zone erfasst':fmt(zone)+' USDT';
+    amount.textContent=zone===null?'':'Offene Orders: '+compactAmount.format(top.qty*zone)+' USDT';
+    button.onclick=()=>{selected=null;bookZone=zone===focusPrice?null:{price:zone,side};render();};
+    button.append(name,price,amount);overview.append(button);
+    if(cardFocus===side)button.focus({preventScroll:true});
+  }
   if(focusPrice){
-    const first=frames.find(frame=>value(frame,center)>0);
+    const first=frames.find(frame=>center>frame.bidEdge&&center<frame.askEdge||value(frame,center)>0);
     const current=value(latest,center);
-    const covered=center>latest.bidEdge&&center<latest.askEdge;
+    const covered=center>latest.bidEdge&&center<latest.askEdge||current>0;
     const diff=first?current-value(first,center):0;
-    const amount=current||covered?compactAmount.format(current)+' USDT':'außerhalb der erfassten Tiefe';
-    $('heat-hint').textContent=fmt(focusPrice)+' USDT · jetzt '+amount
-      +(first?' · erste sichtbare Messung '+new Date(first.at).toLocaleTimeString('de-DE'):'')
-      +(first&&(current||covered)?' · Δ '+(diff>0?'+':'')+compactAmount.format(diff)+' USDT':'');
+    const time=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    let explanation='Für diese Zone fehlt ein früherer Vergleichswert.';
+    if(!covered)explanation='Diese Zone liegt aktuell außerhalb des sichtbaren Orderbuchs.';
+    else if(first&&first!==latest){
+      explanation=diff>0?'Mehr offene Orders':diff<0?'Weniger offene Orders':'Gleich viele offene Orders';
+      explanation+=' als um '+time.format(first.at);
+      if(diff)explanation+=' ('+(diff>0?'+':'−')+compactAmount.format(Math.abs(diff))+' USDT)';
+      explanation+='.';
+    }
+    $('heat-hint').textContent=fmt(focusPrice)+' USDT · '+explanation;
   }
   for(const [row,key] of keys.entries()){
     const price=(key+.5)*data.step, amount=value(latest,key);
