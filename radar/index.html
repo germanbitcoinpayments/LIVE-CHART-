@@ -166,6 +166,16 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 .heat-details summary{padding:10px 14px;border-top:1px solid #344147;color:#cedae0;font-size:12px}.heat-key{padding:0 13px 10px;margin:0;color:#aabdc7;font-size:11px}.liquidity #heat-hint{min-height:36px}
 
 .sonar-audio{display:flex;align-items:center;gap:6px}.sonar-audio button{padding:4px 8px;border:1px solid #48545a;border-radius:4px;background:#1a2226;color:#e5efee;font:inherit}.sonar-audio button[aria-pressed=true]{color:#8bf4bd;border-color:#487b66}.sonar-audio button:disabled{opacity:.55}.sonar-message{padding-inline:6px;color:#c3d5d8}
+
+.flow-brief{padding:13px 15px;border-bottom:1px solid #29363b;background:#0e161a}
+.flow-brief strong{display:block;font-size:16px;margin-bottom:10px}
+.flow-track{height:8px;position:relative;border-radius:4px;background:linear-gradient(90deg,#ff9b60,#7d8687 50%,#64efd0)}
+.flow-track::before{content:'';position:absolute;left:50%;inset-block:-3px;border-left:1px solid #dfeaf1}
+.flow-pointer{position:absolute;top:-3px;left:0;transform:translateX(var(--flow-position,50%));width:100%;height:14px;transition:transform 420ms ease;pointer-events:none}
+.flow-pointer::before{content:'';position:absolute;inset:0 auto 0 -2px;width:4px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #263539}
+.flow-labels{display:flex;justify-content:space-between;font:11px var(--mono);color:#bfccd1;margin-top:8px}
+.gauge-needle{transform-origin:130px 116px;transition:transform 470ms cubic-bezier(.2,.8,.25,1)}
+@media(prefers-reduced-motion:reduce){.flow-pointer,.gauge-needle{transition:none}}
 </style>
 </head>
 <body>
@@ -208,7 +218,7 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 <div class="liquidity-grid"><div class="liquidity-labels"><b>Orderbuch jetzt</b><b>Heatmap · früher → jetzt</b></div><div id="book"></div><svg id="heat" viewBox="0 0 640 340" preserveAspectRatio="none" role="img" aria-label="Historische Orderbuchtiefe auf derselben Preisachse"></svg><div class="heat-clock"><span id="heat-start"></span><span id="heat-end"></span></div></div>
 <div class="heat-scale" aria-label="Intensität der Orderwerte"><span>0</span><i aria-hidden="true"></i><span id="heat-max">–</span></div><p class="heat-key">Je heller, desto mehr Orders. Türkis = Kauf · Orange = Verkauf.</p>
 </details></section>
-<section class="card flow-panel"><div class="card-head"><h2>Trade-Flow</h2><span id="flow-state" class="meta">Warte auf Trades</span></div><svg id="flow-chart" viewBox="0 0 640 343" role="img" aria-label="Preis, kumuliertes Volumendelta und Handelsvolumen"></svg><div class="scrub"><input id="scrub" type="range" min="0" max="23" value="23" aria-label="Zeitpunkt in den Diagrammen"><output id="reading"></output></div><details class="metric-drawer"><summary>Messwerte</summary><div class="metrics" id="metrics"></div></details></section>
+<section class="card flow-panel"><div class="card-head"><h2>Trade-Flow</h2><span id="flow-state" class="meta">Warte auf Trades</span></div><div class="flow-brief"><strong id="flow-brief-text">Warte auf Trades</strong><div id="flow-meter" class="flow-track" role="meter" aria-label="Anteil aggressiver Käufe" aria-valuemin="0" aria-valuemax="100" hidden><span class="flow-pointer" id="flow-pointer"></span></div><div class="flow-labels"><span>Verkaufsdruck</span><span>50 %</span><span>Kaufdruck</span></div></div><svg id="flow-chart" viewBox="0 0 640 343" role="img" aria-label="Preis, kumuliertes Volumendelta und Handelsvolumen"></svg><div class="scrub"><input id="scrub" type="range" min="0" max="23" value="23" aria-label="Zeitpunkt in den Diagrammen"><output id="reading"></output></div><details class="metric-drawer"><summary>Messwerte</summary><div class="metrics" id="metrics"></div></details></section>
 
 </div>
 <footer class="foot"><details><summary>Daten und Berechnung</summary><p>Bybit Perpetuals, oberste 200 Orderbuch-Levels je Seite. Verglichen werden Preiszonen, die in beiden Snapshots innerhalb der abgedeckten Tiefe liegen. Orderbuchmengen sind offene Limitaufträge. Open Interest misst offene Kontrakte marktweit. Es liefert keine Positionsverteilung nach Preis. Eine mögliche Verschiebung paart ähnlich große Änderungen in benachbarten Zonen derselben Seite. Ausführungen und Stornos sind anhand der Snapshots allein nicht unterscheidbar. CVD summiert aggressiven Kaufumsatz minus aggressiven Verkaufsumsatz in USDT. Die Übersicht bezeichnet Preisänderungen unter 0,08 % als seitwärts. Preis/CVD-Signale vergleichen dieselben Trades im gewählten Zeitfenster und benötigen vollständige Daten.</p><p>VWAP = Umsatz ÷ Menge. Nettoflussanteil = CVD ÷ Umsatz. Volumenfaktor = Umsatz ÷ Umsatz des vorherigen gleich langen Fensters. Δ Open Interest = prozentuale Veränderung offener Kontrakte.</p><p>Warnschwellen: 250.000 USDT je Orderbuchzone oder Einzeltrade; Volumen mindestens 2× und 50.000 USDT; Preis/CVD mindestens 20 Trades, 0,08 % Preisänderung und 12 % Nettoflussanteil; Open Interest mindestens 0,30 % Veränderung.</p></details></footer>
@@ -495,6 +505,7 @@ function renderAnalytics(data,selectedSignal){
     const cell=document.createElement('div'),small=document.createElement('small'),b=document.createElement('b');
     small.textContent=label;b.textContent=value;cell.append(small,b);metrics.append(cell);
   }
+  drawFlowSummary(data);
   drawInstruments(f);
   drawLiquidity(data,selectedSignal);
 }
@@ -549,6 +560,7 @@ function drawLiquidity(data,selectedSignal){
     }
     $('heat-hint').textContent=fmt(focusPrice)+' USDT · '+explanation;
   }
+  if(!$('heat').closest('details').open)return;
   for(const [row,key] of keys.entries()){
     const price=(key+.5)*data.step, amount=value(latest,key);
     const side=(latest.ask[key]??0)>(latest.bid[key]??0)?'ask':'bid';
@@ -577,9 +589,35 @@ function drawLiquidity(data,selectedSignal){
   if(focus)[...book.querySelectorAll('button')].find(row=>row.dataset.book===focus)?.focus({preventScroll:true});
 }
 
+const chartDomains=new Map();
+let flowPlotted,plotMarkers=[];
+function flowReading(flow){
+  if(!flow?.available||!flow.volume)return null;
+  const share=flow.buy/flow.volume*100;
+  const state=share>=56?'buy':share<=44?'sell':'neutral';
+  return {share,state};
+}
+function drawFlowSummary(data){
+  const reading=data.status==='ready'?flowReading(data.flow):null;
+  const meter=$('flow-meter');
+  meter.hidden=!reading;
+  if(!reading){
+    $('flow-brief-text').textContent=data.status==='stale'?'Daten verzögert':'Warte auf Trades';
+    return;
+  }
+  const {share,state}=reading;
+  const portion=state==='sell'?100-share:share;
+  const summary=state==='buy'?'Käufer dominieren':state==='sell'?'Verkäufer dominieren':'Ausgeglichen';
+  $('flow-brief-text').textContent=summary+' · '+fmt(portion)+' % '+(state==='sell'?'Verkaufsumsatz':'Kaufumsatz');
+  $('flow-pointer').style.setProperty('--flow-position',share+'%');
+  meter.setAttribute('aria-valuenow',String(Math.round(share)));
+  meter.setAttribute('aria-valuetext',fmt(share)+' % Kaufumsatz');
+}
 function drawInstruments(flow){
   const gauge=$('gauge'), profile=$('profile'), chart=$('flow-chart');
-  gauge.replaceChildren();profile.replaceChildren();chart.replaceChildren();
+  if(flowPlotted!==flow||!chart.childNodes.length){
+  flowPlotted=flow;chart.replaceChildren();plotMarkers=[];
+  }else{moveFlowCursor(flow);return;}
   const labels=(parent,text,x,y,extra={})=>{
     const label=svg('text',{x,y,fill:'#a6bdad','font-size':11,'font-family':'monospace',...extra});
     label.textContent=text;parent.append(label);
@@ -588,6 +626,7 @@ function drawInstruments(flow){
     const point=value=>{const a=Math.PI*(1-value/100);return [130+r*Math.cos(a),116-r*Math.sin(a)].join(' ');};
     return 'M'+point(from)+' A'+r+' '+r+' 0 0 1 '+point(to);
   };
+  if(!$('gauge-needle')){
   gauge.append(svg('path',{d:arc(100,0,100),stroke:'#263b2d',fill:'none','stroke-width':13}));
   for(const [from,to,color] of [[0,33,'#ff6677'],[33,66,'#ffcb60'],[66,100,'#94ff68']]){
     gauge.append(svg('path',{d:arc(96,from+.8,to-.8),stroke:color,fill:'none','stroke-width':7}));
@@ -597,23 +636,24 @@ function drawInstruments(flow){
     gauge.append(svg('line',{x1:130+inner*Math.cos(a),y1:116-inner*Math.sin(a),x2:130+89*Math.cos(a),y2:116-89*Math.sin(a),stroke:'#91a99a'}));
     if(i%5===0)labels(gauge,String(i*5),130+68*Math.cos(a),120-68*Math.sin(a),{'text-anchor':'middle'});
   }
-  const share=flow?.volume?100*flow.buy/flow.volume:null;
-  if(share!==null){
-    const a=Math.PI*(1-share/100);
-    gauge.append(svg('line',{x1:130,y1:116,x2:130+75*Math.cos(a),y2:116-75*Math.sin(a),stroke:'#e9fee8','stroke-width':3}));
-  }
+  gauge.append(svg('line',{id:'gauge-needle',class:'gauge-needle',x1:130,y1:116,x2:130,y2:41,stroke:'#e9fee8','stroke-width':3}));
   gauge.append(svg('circle',{cx:130,cy:116,r:7,stroke:'#94ff68',fill:'#15241a','stroke-width':2}));
-  labels(gauge,share===null?'—':fmt(share)+' %',130,145,{'text-anchor':'middle','font-size':20,fill:'#e5f5e8'});
-  for(const [title,value,color] of [['Aggressive Käufe',share,'#94ff68'],['Aggressive Verkäufe',share===null?null:100-share,'#ff6677']]){
+  labels(gauge,'—',130,145,{id:'gauge-share','text-anchor':'middle','font-size':20,fill:'#e5f5e8'});
+  for(const [key,title,color] of [['buy','Aggressive Käufe','#65efd2'],['sell','Aggressive Verkäufe','#ffaf66']]){
     const label=document.createElement('span'),number=document.createElement('span'),track=document.createElement('div'),bar=document.createElement('i');
-    label.textContent=title;number.textContent=value===null?'—':fmt(value)+' %';track.className='track';
-    bar.style.width=(value??0)+'%';bar.style.background=color;track.append(bar);profile.append(label,number,track);
+    label.textContent=title;number.id='profile-'+key;track.className='track';
+    bar.id='profile-bar-'+key;bar.style.background=color;track.append(bar);profile.append(label,number,track);
+  }
+  }
+  const share=flowReading(flow)?.share??null;
+  $('gauge-needle').toggleAttribute('hidden',share===null);
+  if(share!==null)$('gauge-needle').style.transform='rotate('+((share-50)*1.8)+'deg)';
+  $('gauge-share').textContent=share===null?'—':fmt(share)+' %';
+  for(const [key,value] of [['buy',share],['sell',share===null?null:100-share]]){
+    $('profile-'+key).textContent=value===null?'—':fmt(value)+' %';
+    $('profile-bar-'+key).style.width=(value??0)+'%';
   }
   const series=flow?.series??[];
-  const bin=Number($('scrub').value);
-  const selected=series[bin];
-  $('scrub').disabled=!selected||!flow?.available;
-  $('reading').textContent=selected&&flow?.available?new Date(selected.at).toLocaleTimeString('de-DE')+' · CVD '+fmt(selected.cvd)+' USDT · Volumen '+fmt(selected.volume)+' USDT':'Warte auf Trades';
   const compact=new Intl.NumberFormat('de-DE',{notation:'compact',maximumFractionDigits:2});
   const panels=[['price','Preis · USDT','#dbe7ee'],['cvd','CVD · USDT','#94ff68'],['volume','Volumen · USDT','#66a6fa'],['oi','Open Interest','#ffcb60']];
   for(const [i,[key,label,color]] of panels.entries()){
@@ -621,7 +661,13 @@ function drawInstruments(flow){
     const valid=points.filter(Number.isFinite);
     labels(chart,label,80,top,{fill:color});
     if(!valid.length){labels(chart,'Warte auf Daten',82,top+34);continue;}
-    const lo=key==='volume'?0:Math.min(...valid),hi=Math.max(...valid);
+    const min=key==='volume'?0:Math.min(...valid),max=Math.max(...valid);
+    const previous=chartDomains.get(key);
+    const span=Math.max(max-min,Math.abs(max)*.001,.001);
+    if(!previous||min<previous[0]||max>previous[1]||span<(previous[1]-previous[0])*.4){
+      chartDomains.set(key,[key==='volume'?0:min-span*.12,max+span*.12]);
+    }
+    const [lo,hi]=chartDomains.get(key);
     const y=n=>top+62-(n-lo)/Math.max(1e-8,hi-lo)*44;
     for(const value of lo===hi?[lo]:[lo,(lo+hi)/2,hi]){
       chart.append(svg('line',{x1:78,x2:616,y1:y(value),y2:y(value),stroke:'#2a4134'}));
@@ -635,11 +681,24 @@ function drawInstruments(flow){
       else{path.push((pen?'L':'M')+x(j)+' '+y(value));pen=true;}
     }
     if(path.length)chart.append(svg('path',{d:path.join(' '),fill:'none',stroke:color,'stroke-width':2}));
-    chart.append(svg('line',{x1:x(bin),x2:x(bin),y1:top+16,y2:top+64,stroke:'#adc8b3','stroke-dasharray':'3 3'}));
-    if(Number.isFinite(points[bin]))chart.append(svg('circle',{cx:x(bin),cy:y(points[bin]),r:3,fill:color,stroke:'#0b1410'}));
+    const cursor=svg('line',{y1:top+16,y2:top+64,stroke:'#adc8b3','stroke-dasharray':'3 3'});
+    const dot=svg('circle',{r:3,fill:color,stroke:'#0b1410'});
+    chart.append(cursor,dot);plotMarkers.push({cursor,dot,points,x,y});
   }
   for(const i of [0,6,12,18,23]){
     if(series[i])labels(chart,new Date(series[i].at).toLocaleTimeString('de-DE'),82+i*23,337,{'text-anchor':i===23?'end':'start'});
+  }
+  moveFlowCursor(flow);
+}
+function moveFlowCursor(flow){
+  const bin=Number($('scrub').value),selected=flow?.series?.[bin];
+  $('scrub').disabled=!selected||!flow?.available;
+  $('reading').textContent=selected&&flow?.available?new Date(selected.at).toLocaleTimeString('de-DE')+' · CVD '+fmt(selected.cvd)+' USDT · Volumen '+fmt(selected.volume)+' USDT':'Warte auf Trades';
+  for(const {cursor,dot,points,x,y} of plotMarkers){
+    const value=points[bin];
+    cursor.setAttribute('x1',x(bin));cursor.setAttribute('x2',x(bin));
+    dot.toggleAttribute('hidden',!Number.isFinite(value));
+    if(Number.isFinite(value)){dot.setAttribute('cx',x(bin));dot.setAttribute('cy',y(value));}
   }
 }
 
@@ -688,8 +747,8 @@ function requestSonar(test=false){
 function sonarPing(kind='scan'){
   if(sonarContext?.state!=='running')return;
   const now=sonarContext.currentTime;
-  const echo=kind==='echo';
-  const base=echo?1170:770;
+  const echo=kind!=='scan';
+  const base={scan:770,echo:1170,buy:1530,sell:470}[kind];
   sonarGain.gain.cancelScheduledValues(now);
   sonarGain.gain.setTargetAtTime(.42,now,.012);
   for(const [offset,strength,decay] of [[0,1,.43],[.19,.25,.32],[.36,.10,.26]]){
@@ -705,7 +764,16 @@ function sonarPing(kind='scan'){
     oscillator.start(t);oscillator.stop(t+decay+.02);
   }
 }
-function markSonarSignals(data){
+let lastFlowTone=0,announcedFlow='neutral';
+function markFlowTone(data){
+  const reading=data.status==='ready'?flowReading(data.flow):null;
+  if(!reading||!reading.state||reading.state==='neutral'){announcedFlow='neutral';return false;}
+  if(!data.flow.covered||!sonarEnabled||sonarContext?.state!=='running'||document.hidden)return false;
+  const now=Date.now();
+  if(reading.state===announcedFlow||now-lastFlowTone<9000)return false;
+  announcedFlow=reading.state;lastFlowTone=now;sonarPing(reading.state);return true;
+}
+function markSonarSignals(data,suppressEcho=false){
   if(data.status!=='ready'){seenEchoes.clear();return;}
   const now=Date.now();
   const hadSignals=seenEchoes.size>0;
@@ -715,7 +783,7 @@ function markSonarSignals(data){
     seenEchoes.set(signal.id,now);
   }
   for(const [id,at] of seenEchoes)if(now-at>90000)seenEchoes.delete(id);
-  if(sonarEnabled&&!document.hidden&&hadSignals&&fresh&&now-lastEcho>=6000){
+  if(!suppressEcho&&sonarEnabled&&!document.hidden&&hadSignals&&fresh&&now-lastEcho>=6000){
     lastEcho=now;sonarPing('echo');
   }
 }
@@ -746,7 +814,8 @@ function sweepPing(){
 }
 $('beam-layer').addEventListener('animationiteration',sweepPing);
 setInterval(()=>{if(sonarMotion.matches)sweepPing();},16000);
-async function refresh(){
+async function refresh(replace=false){
+  if(controller&&!replace)return;
   const ticket=++version;
   controller?.abort();
   controller=new AbortController();
@@ -756,17 +825,19 @@ async function refresh(){
     const result=await response.json();
     if(ticket!==version)return;
     if(snapshot?.at===result.at&&snapshot?.status===result.status)return;
-    markSonarSignals(result);snapshot=result;render();
+    markSonarSignals(result,markFlowTone(result));snapshot=result;render();
   }catch{if(ticket===version){if(snapshot)snapshot={...snapshot,status:'stale'};render();}}
+  finally{if(ticket===version)controller=null;}
 }
-function reset(){snapshot=null;selected=null;selectedAlert=null;bookZone=null;rangeState=null;seenEchoes.clear();render();refresh();}
+function reset(){snapshot=null;selected=null;selectedAlert=null;bookZone=null;rangeState=null;seenEchoes.clear();chartDomains.clear();announcedFlow='neutral';render();refresh(true);}
 $('market').onchange=reset;
 for(const button of document.querySelectorAll('[data-window]'))button.onclick=()=>{
   minutes=Number(button.dataset.window);
   for(const other of document.querySelectorAll('[data-window]'))other.setAttribute('aria-pressed',String(other===button));
   reset();
 };
-$('scrub').oninput=()=>drawInstruments(snapshot?.flow);
+$('scrub').oninput=()=>moveFlowCursor(snapshot?.flow);
+$('heat').closest('details').ontoggle=()=>{if(snapshot)drawLiquidity(snapshot,snapshot.signals.find(item=>item.id===selected));};
 $('show-trails').onchange=render;
 $('show-all').onchange=render;
 $('clear-signal').onclick=()=>{selected=null;render();$('open-settings').focus({preventScroll:true});};
