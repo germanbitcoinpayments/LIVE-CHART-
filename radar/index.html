@@ -176,6 +176,14 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 .flow-labels{display:flex;justify-content:space-between;font:11px var(--mono);color:#bfccd1;margin-top:8px}
 .gauge-needle{transform-origin:130px 116px;transition:transform 470ms cubic-bezier(.2,.8,.25,1)}
 @media(prefers-reduced-motion:reduce){.flow-pointer,.gauge-needle{transition:none}}
+
+.heat-overview{padding:10px 12px 0;background:#080e12}.analytics .heat-overview svg{display:block;width:100%;height:192px;min-height:0;border:1px solid #29383e;background:#081015}
+.heat-overview-axis{display:flex;justify-content:space-between;padding:5px 0;color:#b5c5cc;font:11px var(--mono)}
+.heat-change{margin:0 12px 8px;padding:8px 11px;text-align:left;border:1px solid #557775;border-left:3px solid var(--change-color,#a0f4e2);background:#142227;color:#f0f5f5;border-radius:4px;font:inherit;width:calc(100% - 24px)}
+.heat-change:hover,.heat-change:focus-visible{background:#20343a}
+.heat-flash{animation:heat-in .75s ease-out both}@keyframes heat-in{from{stroke-opacity:1;stroke-width:3}to{stroke-opacity:.55;stroke-width:1}}
+@media(min-width:850px){.zone-overview{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.heat-flash{animation:none}}
 </style>
 </head>
 <body>
@@ -212,9 +220,13 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 <dialog id="settings"><form method="dialog"><div class="card-head"><h2>Radar einstellen</h2><button class="close-button" aria-label="Schließen">×</button></div><div class="channels"><label>Alle Signale im Radar<input id="show-all" type="checkbox"></label></div><div class="dialog-actions"><button>Fertig</button></div></form></dialog>
 <div class="analytics">
 <section class="card liquidity"><div class="card-head"><h2>Wo liegen viele Orders?</h2><span class="meta">Nahe am Kurs</span></div>
+<div class="heat-overview">
+<svg id="heat-preview" viewBox="0 0 640 192" preserveAspectRatio="none" role="img" aria-label="Wichtige Kauf- und Verkaufszonen und aktueller Kurs"></svg>
+<div class="heat-overview-axis"><span id="heat-before">Früher</span><span>Jetzt</span></div></div>
 <div class="zone-overview" id="zone-overview"></div>
+<button type="button" class="heat-change" id="heat-change" hidden></button>
 <p class="heat-hint" id="heat-hint">Wähle eine Zone, um ihre Veränderung zu sehen.</p>
-<details class="heat-details"><summary>Heatmap und alle Preisstufen anzeigen</summary>
+<details class="heat-details"><summary>Alle Preisstufen anzeigen</summary>
 <div class="liquidity-grid"><div class="liquidity-labels"><b>Orderbuch jetzt</b><b>Heatmap · früher → jetzt</b></div><div id="book"></div><svg id="heat" viewBox="0 0 640 340" preserveAspectRatio="none" role="img" aria-label="Historische Orderbuchtiefe auf derselben Preisachse"></svg><div class="heat-clock"><span id="heat-start"></span><span id="heat-end"></span></div></div>
 <div class="heat-scale" aria-label="Intensität der Orderwerte"><span>0</span><i aria-hidden="true"></i><span id="heat-max">–</span></div><p class="heat-key">Je heller, desto mehr Orders. Türkis = Kauf · Orange = Verkauf.</p>
 </details></section>
@@ -231,6 +243,7 @@ const num=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
 const fmt=n=>num.format(n);
 const signed=n=>(n>0?'+':'')+fmt(n);
 let moreAlertsOpen=false;
+let heatCeiling,previousHeatChange;
 let minutes=1,selected,selectedAlert,snapshot,version=0,controller,bookZone,ringState,rangeState;
 const enabled=new Set(Object.keys(kinds));
 for(let i=0;i<8;i++){
@@ -515,6 +528,7 @@ function drawLiquidity(data,selectedSignal){
   const focus=document.activeElement?.dataset.book;
   const overview=$('zone-overview'), cardFocus=document.activeElement?.dataset.zoneSide;
   heat.replaceChildren();book.replaceChildren();overview.replaceChildren();
+  $('heat-preview').replaceChildren();$('heat-change').hidden=true;
   $('heat-start').textContent=frames.length?new Date(frames[0].at).toLocaleTimeString('de-DE'):'';
   $('heat-end').textContent=frames.length?new Date(frames.at(-1).at).toLocaleTimeString('de-DE'):'';
   $('heat-max').textContent='–';
@@ -524,26 +538,59 @@ function drawLiquidity(data,selectedSignal){
   const center=focusPrice?Math.round(focusPrice/data.step-.5):Math.floor(data.price/data.step);
   const keys=Array.from({length:17},(_,index)=>center+8-index);
   const value=(frame,key)=>((frame.bid[key]??0)+(frame.ask[key]??0))*(key+.5)*data.step;
-  const max=Math.max(1,...frames.flatMap(frame=>keys.map(key=>value(frame,key))));
-  const latest=frames.at(-1);
-  $('heat-max').textContent=compactAmount.format(max)+' USDT';
+  const latest=frames.at(-1),firstFrame=frames[0];
   const marketCenter=Math.floor(data.price/data.step);
-  for(const [side,label,color] of [['bid','Stärkste Kaufzone','#65efd2'],['ask','Stärkste Verkaufszone','#ffaf66']]){
+  const localKeys=Array.from({length:17},(_,index)=>marketCenter+8-index);
+  const focusKeys=[...new Set([...localKeys,...keys])];
+  const peak=Math.max(1,...frames.flatMap(frame=>focusKeys.map(key=>value(frame,key))));
+  if(!heatCeiling||peak>heatCeiling*1.12||peak<heatCeiling*.38)heatCeiling=10**Math.ceil(Math.log10(peak)*2)/2;
+  const max=Math.max(1,heatCeiling);
+  $('heat-max').textContent=compactAmount.format(max)+' USDT';
+  const selectZone=(price,side)=>{selected=null;bookZone=price===focusPrice?null:{price,side};render();};
+  const important=[];
+  for(const [side,label,color] of [['bid','Kaufzone','#65efd2'],['ask','Verkaufszone','#ffaf66']]){
     const levels=Object.entries(latest[side]).map(([key,qty])=>({key:Number(key),qty}))
-      .filter(level=>Math.abs(level.key-marketCenter)<=8);
-    const top=levels.sort((a,b)=>b.qty*(b.key+.5)-a.qty*(a.key+.5))[0];
-    const button=document.createElement('button'),name=document.createElement('span'),price=document.createElement('strong'),amount=document.createElement('small');
-    button.className='zone-pick';button.dataset.zoneSide=side;button.style.setProperty('--zone-color',color);
-    name.textContent=label;
-    const zone=top?(top.key+.5)*data.step:null;
-    button.disabled=zone===null;
-    button.setAttribute('aria-pressed',String(zone!==null&&zone===focusPrice));
-    price.textContent=zone===null?'Keine Zone erfasst':fmt(zone)+' USDT';
-    amount.textContent=zone===null?'':'Offene Orders: '+compactAmount.format(top.qty*zone)+' USDT';
-    button.onclick=()=>{selected=null;bookZone=zone===focusPrice?null:{price:zone,side};render();};
-    button.append(name,price,amount);overview.append(button);
-    if(cardFocus===side)button.focus({preventScroll:true});
+      .filter(level=>Math.abs(level.key-marketCenter)<=8)
+      .sort((a,b)=>b.qty*(b.key+.5)-a.qty*(a.key+.5)).slice(0,2);
+    for(const level of levels)important.push({...level,side,color});
+    for(const [index,top] of (levels.length?levels:[null]).entries()){
+      const button=document.createElement('button'),name=document.createElement('span'),price=document.createElement('strong'),amount=document.createElement('small');
+      button.className='zone-pick';button.dataset.zoneSide=side+index;button.style.setProperty('--zone-color',color);
+      name.textContent=label;
+      const zone=top?(top.key+.5)*data.step:null;
+      const gap=zone===null?0:(zone/data.price-1)*100;
+      button.disabled=zone===null;
+      button.setAttribute('aria-pressed',String(zone!==null&&zone===focusPrice));
+      price.textContent=zone===null?'Keine Zone erfasst':fmt(zone)+' USDT';
+      amount.textContent=zone===null?'':compactAmount.format(top.qty*zone)+' offen · '+fmt(Math.abs(gap))+' % '+(gap>=0?'über':'unter')+' Kurs';
+      button.onclick=()=>selectZone(zone,side);
+      button.append(name,price,amount);overview.append(button);
+      if(cardFocus===side+index)button.focus({preventScroll:true});
+    }
   }
+  const covered=(frame,key)=>key>frame.bidEdge&&key<frame.askEdge||value(frame,key)>0;
+  let change;
+  if(firstFrame!==latest){
+    const changes=localKeys.filter(key=>covered(firstFrame,key)&&covered(latest,key)).map(key=>{
+      const before=value(firstFrame,key),after=value(latest,key);
+      const sideFrame=after>0?latest:firstFrame;
+      return {key,diff:after-before,before,side:(sideFrame.ask[key]??0)>(sideFrame.bid[key]??0)?'ask':'bid'};
+    });
+    change=changes.filter(item=>Math.abs(item.diff)>=Math.max(15000,item.before*.2))
+      .sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))[0];
+  }
+  const changeButton=$('heat-change');
+  if(change){
+    const price=(change.key+.5)*data.step;
+    const sign=change.diff>0?'+':'−';
+    changeButton.textContent=(change.side==='bid'?'Kaufzone':'Verkaufszone')+' bei '+fmt(price)+' · '+sign+compactAmount.format(Math.abs(change.diff))+' USDT offene Orders';
+    changeButton.style.setProperty('--change-color',change.side==='bid'?'#65efd2':'#ffaf66');
+    changeButton.hidden=false;
+    changeButton.onclick=()=>selectZone(price,change.side);
+  }
+  const signature=change?change.key+':'+Math.sign(change.diff):null;
+  drawHeatPreview({data,frames,localKeys,important,focusPrice,change,flash:signature!==previousHeatChange,max,value});
+  previousHeatChange=signature;
   if(focusPrice){
     const first=frames.find(frame=>center>frame.bidEdge&&center<frame.askEdge||value(frame,center)>0);
     const current=value(latest,center);
@@ -569,7 +616,7 @@ function drawLiquidity(data,selectedSignal){
     const button=document.createElement('button'),p=document.createElement('span'),size=document.createElement('span');
     button.className='book-row';button.dataset.book=String(key);
     button.style.setProperty('--side',color);
-    button.style.setProperty('--weight',Math.sqrt(amount/max)*100+'%');
+    button.style.setProperty('--weight',Math.min(100,Math.sqrt(amount/max)*100)+'%');
     button.setAttribute('aria-pressed',String(selectedRow));button.disabled=!amount&&!selectedRow;
     p.textContent=fmt(price);size.textContent=amount?compactAmount.format(amount):'–';
     button.title='Preiszone auswählen';
@@ -580,15 +627,55 @@ function drawLiquidity(data,selectedSignal){
       const qty=value(frame,key);
       if(!qty)continue;
       const isAsk=(frame.ask[key]??0)>(frame.bid[key]??0);
-      const rect=svg('rect',{x:i*w,y,width:w+.1,height:19.2,fill:isAsk?'#ffaf66':'#65efd2',opacity:.12+.88*Math.sqrt(qty/max)});
+      const rect=svg('rect',{x:i*w,y,width:w+.1,height:19.2,fill:isAsk?'#ffaf66':'#65efd2',opacity:.12+.88*Math.min(1,Math.sqrt(qty/max))});
       const tooltip=svg('title');tooltip.textContent=new Date(frame.at).toLocaleTimeString('de-DE')+' · '+fmt(price)+' USDT · '+fmt(qty)+' USDT';rect.append(tooltip);
       heat.append(rect);
     }
     if(selectedRow)heat.append(svg('rect',{x:.5,y:y+.5,width:639,height:19,fill:'none',stroke:'#e9fee8','stroke-width':1,'pointer-events':'none'}));
   }
+  const courseY=(keys[0]+1-data.price/data.step)*20;
+  if(courseY>=0&&courseY<=340)heat.append(svg('line',{x1:0,x2:640,y1:courseY,y2:courseY,stroke:'#f1f5f7','stroke-width':1,'stroke-dasharray':'4 3','pointer-events':'none'}));
   if(focus)[...book.querySelectorAll('button')].find(row=>row.dataset.book===focus)?.focus({preventScroll:true});
 }
 
+function drawHeatPreview({data,frames,localKeys,important,focusPrice,change,flash,max,value}){
+  const graph=$('heat-preview');
+  const latest=frames.at(-1),duration=latest.at-frames[0].at;
+  $('heat-before').textContent=duration>=60000?'Vor '+fmt(duration/60000)+' Min.':duration>0?'Vor '+Math.round(duration/1000)+' Sek.':'Erste Messung';
+  const upper=localKeys[0]+1,lower=localKeys.at(-1),top=10,bottom=182,end=470;
+  const rowHeight=(bottom-top)/(upper-lower);
+  const y=price=>top+(upper-price/data.step)*rowHeight;
+  const width=end/frames.length;
+  for(const [i,frame] of frames.entries())for(const key of localKeys){
+    const qty=value(frame,key);
+    if(!qty)continue;
+    const isAsk=(frame.ask[key]??0)>(frame.bid[key]??0);
+    graph.append(svg('rect',{x:i*width,y:y((key+1)*data.step),width:width+.15,height:rowHeight-.7,
+      fill:isAsk?'#ffaf66':'#65efd2',opacity:.14+.86*Math.min(1,Math.sqrt(qty/max))}));
+  }
+  const lineY=y(data.price);
+  graph.append(svg('line',{id:'heat-price-line',x1:0,x2:end,y1:lineY,y2:lineY,stroke:'#f1f6fa','stroke-width':1.4,'stroke-dasharray':'5 3'}));
+  const lead=svg('text',{x:end+9,y:lineY+3,fill:'#fff','font-size':11,'font-family':'monospace'});
+  lead.textContent='Kurs '+fmt(data.price);graph.append(lead);
+  const labels=[{y:lineY}];
+  for(const zone of important){
+    const price=(zone.key+.5)*data.step,actual=y(price);
+    let labelY=actual;
+    while(labels.some(label=>Math.abs(label.y-labelY)<14)&&labelY<179)labelY+=15;
+    if(labelY>180)continue;
+    labels.push({y:labelY});
+    graph.append(svg('path',{d:'M'+(end-6)+' '+actual+'H'+end+' L'+(end+7)+' '+labelY,stroke:zone.color,fill:'none'}));
+    const label=svg('text',{x:end+10,y:labelY+3,fill:zone.color,'font-size':10,'font-family':'monospace'});
+    label.textContent=fmt(price)+' · '+compactAmount.format(zone.qty*price)+' USDT';graph.append(label);
+  }
+  for(const price of new Set([focusPrice,change?(change.key+.5)*data.step:null])){
+    if(price==null)continue;
+    const line=y(price);
+    if(line<top||line>bottom)continue;
+    graph.append(svg('rect',{x:.5,y:line-rowHeight/2,width:end-1,height:rowHeight,fill:'none',stroke:'#d9ffff',
+      'stroke-opacity':price===focusPrice?1:.55,class:flash&&price!==focusPrice?'heat-flash':'','pointer-events':'none'}));
+  }
+}
 const chartDomains=new Map();
 let flowPlotted,plotMarkers=[];
 function flowReading(flow){
@@ -829,7 +916,7 @@ async function refresh(replace=false){
   }catch{if(ticket===version){if(snapshot)snapshot={...snapshot,status:'stale'};render();}}
   finally{if(ticket===version)controller=null;}
 }
-function reset(){snapshot=null;selected=null;selectedAlert=null;bookZone=null;rangeState=null;seenEchoes.clear();chartDomains.clear();announcedFlow='neutral';render();refresh(true);}
+function reset(){snapshot=null;selected=null;selectedAlert=null;bookZone=null;rangeState=null;heatCeiling=null;previousHeatChange=null;seenEchoes.clear();chartDomains.clear();announcedFlow='neutral';render();refresh(true);}
 $('market').onchange=reset;
 for(const button of document.querySelectorAll('[data-window]'))button.onclick=()=>{
   minutes=Number(button.dataset.window);
