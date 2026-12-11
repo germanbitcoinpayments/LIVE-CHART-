@@ -91,6 +91,44 @@ header{background:#101a1e;border-bottom-color:#48605b;box-shadow:0 6px 24px #000
 .radar-key{background:none}.legend{border-top:0}.legend button{background:#14242a;border-color:#3a5355}
 .pressure svg{filter:drop-shadow(0 0 7px #62ffb324)}.book-side h3{letter-spacing:.025em}
 @media(max-width:620px){.radar-card .plot{margin:0 5px}}
+:root{--surface:#161b19;--line:#4e5143;--text:#eee9d9;--muted:#c0bdab;--mint:#94e98d}
+body{background:repeating-linear-gradient(90deg,transparent 0 119px,#0007 120px,#69695835 121px,transparent 123px 250px),radial-gradient(ellipse at 50% 4%,#323a30,#101513 70%);font-family:system-ui,sans-serif}
+header{background:#242823;border-block:1px solid #676951;border-bottom-color:#131511;box-shadow:0 6px 0 #111510,0 8px 0 #5c5b45,0 14px 12px #0007}
+.nav{height:55px}.brand{color:#eee4cb;text-transform:uppercase;letter-spacing:.13em}.brand .icon{color:#d7c7a2;filter:none}
+.wrap{width:min(1350px,100%)}main.wrap{padding-bottom:18px}
+.intro{padding-top:30px}
+h1{font-family:var(--mono);letter-spacing:-.055em;font-size:clamp(28px,4vw,43px);text-transform:uppercase;color:#eee4c9}
+.controls{gap:9px}.windows,select,.icon-button{border-radius:4px;background:linear-gradient(#33372d,#252820);border-color:#666550;box-shadow:inset 0 1px #ccc5a425,0 2px 2px #0008}
+.windows button{border-radius:3px}.windows button[aria-pressed=true]{background:#141c15;color:#c5f9a2;box-shadow:inset 0 0 0 1px #698359}
+.overview{border-radius:5px;border-color:#79775c;background:#3a3b2f;box-shadow:inset 0 1px #a4a086,0 3px 4px #0009}
+.overview>div{background:linear-gradient(#242a23,#19221c);box-shadow:inset 0 0 8px #0008}
+.overview>div+div{border-left:3px solid #47483a}.overview-stat strong{font-family:var(--mono);color:#eaf1bb}
+.layout{grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);gap:10px;padding:10px;border:1px solid #77775e;border-radius:8px;background:linear-gradient(164deg,#56574b,#343a32);box-shadow:inset 0 1px #9a9b79,0 13px 22px #000a}
+.aside{gap:9px}
+.card{border-radius:5px;border:1px solid #646350;background:#252921;box-shadow:0 2px 3px #0009,inset 0 1px #adab882e}
+.card-head{background:linear-gradient(#3f4134,#2c3027);border-color:#595944;min-height:43px;padding-block:8px}
+.card-head h2{color:#f0e5c7;font-family:var(--mono);font-size:12px;letter-spacing:.065em;text-transform:uppercase}
+.card-head::before,.card-head::after{content:'';flex:0 0 7px;height:7px;border-radius:50%;background:linear-gradient(148deg,#a29d7c 40%,#4a4937 45% 56%,#77755a 62%);box-shadow:0 1px 2px #14160f}
+.card-head h2{margin-right:auto}.meta{color:#c3bfa8}
+.radar-card{border-color:#929078;background:linear-gradient(145deg,#424638,#262c23);box-shadow:inset 0 1px #a19d82,0 3px 6px #000a}
+.radar-card .card-head{padding-inline:13px;border-bottom-color:#79775d}.radar-card .card-head h2::before{display:none}
+.radar-key{font-family:var(--mono);color:#eee5c6;background:#1f241d;border-bottom:1px solid #65664c}.radar-key b:first-child{color:#a6f2a0}.radar-key b:last-child{color:#ffcb83}
+.radar-card .plot{margin:0;border:0;border-radius:0;background:repeating-linear-gradient(0deg,#07080717 0 1px,transparent 1px 4px),radial-gradient(ellipse,#383f32,#2a3026 78%);box-shadow:inset 0 0 22px #0e120c}
+.radar-card .plot svg{max-height:530px}.legend{background:#282d24;border-top:1px solid #747052;padding-block:11px}
+.legend button{border-radius:3px;background:linear-gradient(#41443a,#30342a);border-color:#696b56;color:#f1ebd9;box-shadow:inset 0 1px #d4cea330,0 2px #141812}
+.legend button[aria-pressed=false]{opacity:.64;box-shadow:inset 0 2px 4px #0008}
+.signal-alert{background:#25271d}.signal-alert:hover,.signal-alert[aria-pressed=true]{background:#3b3a26}
+.pressure .instrument{background:#161c16;box-shadow:inset 0 0 15px #10120e}
+.pressure svg{filter:none}
+.detail{background:#242b22}.count-pill{border-radius:3px;border-color:#7c795f;background:#252a21;color:#e5ddc1}
+.analytics{gap:12px}.analytics .card>svg{background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px),#101a16;border-block:1px solid #444d3a}
+.book .book-side{background:#141c17;box-shadow:inset 0 0 8px #0009}.book .book-side + .book-side{border-left:4px solid #595b47}
+.book-row{border-bottom:1px solid #2c382e;border-radius:0}
+.instrument-controls{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:9px;background:#20261f;border-top:1px solid #505642;font:11px var(--mono);color:#eee5cb}
+.instrument-controls label{display:flex;align-items:center;gap:6px;cursor:pointer}.instrument-controls input{accent-color:#a2e87b}
+.scrub input{accent-color:#b3dc86}.heat-hint{border-color:#535b46;color:#d4d7ba}
+@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr) 235px}}
+@media(max-width:620px){.layout{grid-template-columns:1fr;padding:5px}.radar-card .plot{margin:0}.radar-card .plot svg{min-height:0}.radar-key{letter-spacing:-.04em}}
 </style>
 </head>
 <body>
@@ -99,14 +137,23 @@ header{background:#101a1e;border-bottom-color:#48605b;box-shadow:0 6px 24px #000
 <div class="intro"><h1>Positionsradar</h1><div class="controls"><select id="market" aria-label="Markt"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="SOLUSDT">SOL / USDT</option></select><div class="windows" aria-label="Vergleichszeitraum"><button data-window="1" aria-pressed="true">1m</button><button data-window="5" aria-pressed="false">5m</button><button data-window="15" aria-pressed="false">15m</button></div><button id="open-settings" class="icon-button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#141b1c"/><circle cx="15" cy="12" r="2" fill="#141b1c"/><circle cx="10" cy="18" r="2" fill="#141b1c"/></svg></button></div></div>
 <section class="overview" aria-label="Marktlage"><div class="situation"><span class="eyebrow"><span id="situation-dot"></span> Marktlage</span><strong id="situation-title" aria-live="polite">Warte auf Marktdaten</strong><span id="situation-note" class="muted"></span></div><div class="overview-stat"><small>Marktpreis</small><strong id="price">–</strong><span id="price-change">–</span></div><div class="overview-stat"><small>Volumen</small><strong id="hero-volume">–</strong><span id="hero-factor">–</span></div><div class="overview-stat"><small>Offene Kontrakte</small><strong id="oi">–</strong><span id="hero-oi-note">Open Interest</span></div></section>
 <div class="layout">
-<section class="card radar-card"><div class="card-head"><h2>Live-Sonar</h2><span class="meta" id="snapshot">Warte auf Marktdaten</span></div>
-<div class="radar-key"><b>← Kauforders</b><span>Mitte = Marktpreis</span><b>Verkaufsorders →</b></div><div class="plot"><svg id="radar" viewBox="0 0 800 565" role="group" aria-label="Klickbare Signale nach Abstand zum Marktpreis">
-<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1b3038" opacity=".38"/></pattern><linearGradient id="beam"><stop stop-color="#6df7b5" stop-opacity=".02"/><stop offset="1" stop-color="#6df7b5" stop-opacity=".17"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>
-<rect width="800" height="565" fill="url(#grid)"/><g id="rings"></g>
+<section class="card radar-card"><div class="card-head"><h2>Sonar</h2><span class="meta" id="snapshot">Warte auf Marktdaten</span></div>
+<div class="radar-key"><b>← Kauforders</b><span>Mitte = Marktpreis</span><b>Verkaufsorders →</b></div><div class="plot"><svg id="radar" viewBox="105 -5 590 575" role="group" aria-label="Klickbare Signale nach Abstand zum Marktpreis">
+<defs>
+<linearGradient id="flange" x2="0.8" y2="1"><stop stop-color="#817c61"/><stop offset=".24" stop-color="#4f503c"/><stop offset=".57" stop-color="#272b21"/><stop offset="1" stop-color="#5a5c46"/></linearGradient>
+<radialGradient id="glass"><stop stop-color="#183e29"/><stop offset=".76" stop-color="#0b2317"/><stop offset="1" stop-color="#05130d"/></radialGradient>
+<pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4" stroke="#010905" stroke-opacity=".35"/></pattern>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1b3038" opacity=".38"/></pattern><linearGradient id="beam"><stop stop-color="#6df7b5" stop-opacity=".02"/><stop offset="1" stop-color="#6df7b5" stop-opacity=".17"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<circle cx="400" cy="282" r="277" fill="#141910" stroke="#938e70" stroke-width="2"/>
+<circle cx="400" cy="282" r="275" fill="url(#flange)" stroke="#26281d" stroke-width="3"/>
+<circle cx="400" cy="282" r="264" fill="#141a12" stroke="#8c896b" stroke-width="2"/>
+<circle cx="400" cy="282" r="254" fill="url(#glass)" stroke="#090f0a" stroke-width="4"/>
+<circle cx="400" cy="282" r="250" fill="url(#grid)"/>
+<circle cx="400" cy="282" r="250" fill="url(#scanlines)" pointer-events="none"/>
+<g id="scope-bolts"></g><g id="rings"></g>
 <path id="beam-layer" class="sweep" d="M400 282 L258 92 A238 238 0 0 1 400 44 Z" fill="url(#beam)" stroke="#61e2a4" stroke-opacity=".16"/>
-<g fill="#9fc9c1" font-size="12" font-family="monospace" letter-spacing="2"><text x="29" y="286">KAUF</text><text x="771" y="286" text-anchor="end">VERKAUF</text></g>
 <g id="trails" class="radar-trails"></g><g id="echoes"></g><circle cx="400" cy="282" r="5" fill="#b9ffe1" pointer-events="none"/><text id="center" x="400" y="307" text-anchor="middle" fill="#d0ebe4" font-family="monospace" font-size="13" paint-order="stroke" stroke="#0a1419" stroke-width="5" pointer-events="none">MARKTPREIS</text>
-</svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div></section>
+</svg></div><div class="legend" id="legend" aria-label="Signale filtern"></div><div class="instrument-controls"><label><input id="show-trails" type="checkbox" checked> Echos</label><label><input id="show-beam" type="checkbox" checked> Scanstrahl</label></div></section>
 <aside class="aside">
 <section class="card warnings"><div class="card-head"><h2>Warnungen</h2><span class="count-pill" id="alert-count">0</span></div><div id="alerts"></div><div id="alert-detail" class="detail" hidden></div></section>
 <section id="signal-detail-card" class="card" hidden><div class="card-head"><h2 id="detail-title">Signaldetails</h2><button id="clear-signal" class="close-button" aria-label="Signaldetails schließen">×</button></div><div id="detail" class="detail"></div></section>
@@ -115,7 +162,7 @@ header{background:#101a1e;border-bottom-color:#48605b;box-shadow:0 6px 24px #000
 <details class="card signal-drawer"><summary class="card-head"><h2>Alle Radarsignale</h2><span class="count-pill" id="count">0</span></summary><div id="signals" class="signals"></div></details>
 </aside>
 </div>
-<dialog id="settings"><form method="dialog"><div class="card-head"><h2>Radar einstellen</h2><button class="close-button" aria-label="Schließen">×</button></div><div class="channels"><label>Radarechos<input id="show-trails" type="checkbox" checked></label><label>Scanstrahl<input id="show-beam" type="checkbox" checked></label><label>Alle Signale im Radar<input id="show-all" type="checkbox"></label></div><div class="dialog-actions"><button>Fertig</button></div></form></dialog>
+<dialog id="settings"><form method="dialog"><div class="card-head"><h2>Radar einstellen</h2><button class="close-button" aria-label="Schließen">×</button></div><div class="channels"><label>Alle Signale im Radar<input id="show-all" type="checkbox"></label></div><div class="dialog-actions"><button>Fertig</button></div></form></dialog>
 <div class="analytics">
 <section class="card book"><div class="card-head"><h2>Orderbuch jetzt</h2><span class="meta">Preiszone · Orderwert in USDT</span></div><div id="book" class="book-grid"></div></section>
 <section class="card"><div class="card-head"><h2>Trade-Flow</h2><span id="flow-state" class="meta">Warte auf Trades</span></div><svg id="flow-chart" viewBox="0 0 640 343" role="img" aria-label="Preis, kumuliertes Volumendelta und Handelsvolumen"></svg><div class="scrub"><input id="scrub" type="range" min="0" max="23" value="23" aria-label="Zeitpunkt in den Diagrammen"><output id="reading"></output></div><details class="metric-drawer"><summary>Messwerte</summary><div class="metrics" id="metrics"></div></details></section>
@@ -132,6 +179,12 @@ const fmt=n=>num.format(n);
 const signed=n=>(n>0?'+':'')+fmt(n);
 let minutes=1,selected,selectedAlert,snapshot,version=0,controller,bookZone,ringState,rangeState;
 const enabled=new Set(Object.keys(kinds));
+for(let i=0;i<8;i++){
+  const angle=(i+.5)*Math.PI/4,x=400+270*Math.cos(angle),y=282+270*Math.sin(angle);
+  const bolt=svg('g',{transform:'translate('+x+' '+y+') rotate('+(i*29+23)+')','aria-hidden':'true'});
+  bolt.append(svg('circle',{r:4.2,fill:'#aaa383',stroke:'#25291c','stroke-width':.85}),svg('path',{d:'M-2.8 0H2.8',stroke:'#353627','stroke-width':1.2}));
+  $('scope-bolts').append(bolt);
+}
 function renderRings(range){
   if(ringState===range)return;
   ringState=range;
@@ -150,7 +203,7 @@ function renderRings(range){
   }
   for(let i=0;i<36;i++){
     const t=i*Math.PI/18-Math.PI/2;
-    const label=svg('text',{x:400+258*Math.cos(t),y:286+258*Math.sin(t),'text-anchor':'middle',fill:'#a6e4cc','font-size':9,'font-family':'monospace'});
+    const label=svg('text',{x:400+247*Math.cos(t),y:285+247*Math.sin(t),'text-anchor':'middle',fill:'#a6e4cc','font-size':7,'font-family':'monospace'});
     label.textContent=String(i*10).padStart(3,'0');grid.append(label);
   }
   grid.append(svg('path',{d:'M162 282H638M400 44V520',stroke:'#66b39d','stroke-dasharray':'4 5'}));
