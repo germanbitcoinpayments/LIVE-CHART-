@@ -60,9 +60,12 @@ function radar(symbol,minutes) {
       if(!item.matched) signals.push(signal(symbol,item.change>0?'add':'remove',item.key,side,step,item.a,item.b,{strength:Math.abs(item.change)}));
     }
   }
+  const depth=Object.fromEntries(['bid','ask'].map(side=>[side,Object.entries(now[side].zones)
+    .map(([key,quantity])=>({price:(Number(key)+.5)*step,quantity}))
+    .sort((a,b)=>Math.abs(a.price-now.price)-Math.abs(b.price-now.price)).slice(0,8)]));
   const analysis=analyze(symbol,now,minutes*60000,signals,history);
   if(Date.now()-now.at>20000)analysis.alerts=[];
-  return {...analysis,status:Date.now()-now.at>20000?'stale':'ready',demo,price:now.price,oi:now.oi,oiBefore:before.oi,at:now.at,elapsed,step,signals:signals.sort((a,b)=>b.strength-a.strength).slice(0,40)};
+  return {...analysis,depth,status:Date.now()-now.at>20000?'stale':'ready',demo,price:now.price,oi:now.oi,oiBefore:before.oi,at:now.at,elapsed,step,signals:signals.sort((a,b)=>b.strength-a.strength).slice(0,40)};
 }
 async function collect(symbol,index) {
   try {
