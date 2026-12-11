@@ -65,5 +65,5 @@ export function analyze(symbol,now,window,signals,history) {
   const samples=heatHistory.filter((_,i)=>i%Math.max(1,Math.ceil(heatHistory.length/30))===0);
   if(samples.at(-1)!==now)samples.push(now);
   return {flow:{...flow,covered,available:Boolean(usable),volumeRatio,move,oi,series},alerts,
-    heat:samples.map(x=>({at:x.at,bid:x.bid.zones,ask:x.ask.zones}))};
+    heat:samples.map(x=>({at:x.at,bid:x.bid.zones,ask:x.ask.zones,bidEdge:x.bid.edge,askEdge:x.ask.edge}))};
 }

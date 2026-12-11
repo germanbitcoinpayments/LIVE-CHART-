@@ -135,7 +135,7 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 .analytics{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
 .book{grid-column:auto}.flow-panel{grid-row:2;grid-column:1/-1}
 .heat-scale{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px;padding:4px 13px 10px;font:11px var(--mono);color:var(--muted)}
-.heat-scale i{height:10px;border-radius:3px;background:linear-gradient(90deg,#102520,#8efb72) top/100% 4px no-repeat,linear-gradient(90deg,#2c2112,#ffca60) bottom/100% 4px no-repeat}
+.heat-scale i{height:10px;border-radius:3px;background:linear-gradient(90deg,#102520,#65efd2) top/100% 4px no-repeat,linear-gradient(90deg,#2c2112,#ffaf66) bottom/100% 4px no-repeat}
 @media(max-width:850px){.analytics{grid-template-columns:1fr}.flow-panel{grid-row:auto;grid-column:auto}}
 
 .overview{background:#0b0d0e;border-radius:4px;border:1px solid #454c50;grid-template-columns:1.75fr repeat(3,minmax(0,1fr))}
@@ -146,6 +146,18 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 .state-meter::after{content:'';flex:1;background:#ef7787}.state-meter i{display:block;width:var(--buy,50%);background:#73ebbc;transition:width 450ms ease}
 .state-meter[hidden]{display:none}
 @media(max-width:850px){.overview{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.analytics{grid-template-columns:1fr}.flow-panel{grid-row:auto}
+.liquidity-grid{display:grid;grid-template-columns:minmax(135px,28%) minmax(0,1fr);background:#080e12}
+.liquidity-labels{display:grid;grid-template-columns:minmax(135px,28%) minmax(0,1fr);grid-column:1/-1;color:#c5d2d7;border-bottom:1px solid #283339;font-size:12px}
+.liquidity-labels b{padding:7px 10px}.liquidity-labels b+b{border-left:1px solid #283339}
+.liquidity #heat{display:block;width:100%;height:340px;min-height:0;border:0;border-left:1px solid #283339}
+.liquidity .book-row{height:20px;padding:0 10px;align-items:center;font-size:11px;border-bottom:1px solid #1a272d}
+.liquidity .book-row:disabled{cursor:default;color:#aebdc6}.book-row[aria-pressed=true]{box-shadow:inset 3px 0 #f1f8fb;background:#26353b}
+.heat-clock{grid-column:2;display:flex;justify-content:space-between;padding:4px 8px;color:#b1c2cb;font:10px var(--mono)}
+.more-alerts summary{padding:7px 12px;color:#b9c9d0;font-size:11px}.spot-label{paint-order:stroke;stroke:#0a1518;stroke-width:3px;pointer-events:none}
+.analytics .card,.aside .card{box-shadow:none}.aside .card-head,.analytics .card-head{background:#151a1e}.state-meter::after{background:#ffad66}
+@media(max-width:620px){.liquidity .book-row{font-size:10px;padding-inline:5px}}
 </style>
 </head>
 <body>
@@ -155,7 +167,7 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 <section class="overview" aria-label="Marktlage"><div class="situation"><span class="eyebrow"><span id="situation-dot"></span> Marktlage</span><strong id="situation-title" aria-live="polite">Warte auf Marktdaten</strong><span id="situation-note" class="muted"></span><div class="state-meter" id="state-meter" role="img" aria-label="Anteil Kauf- und Verkaufsumsatz" hidden><i></i></div></div><div class="overview-stat"><small>Marktpreis</small><strong id="price">–</strong><span id="price-change">–</span><svg id="mini-price-change" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Preisverlauf"></svg></div><div class="overview-stat"><small>Volumen</small><strong id="hero-volume">–</strong><span id="hero-factor">–</span><svg id="mini-hero-factor" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Volumenverlauf"></svg></div><div class="overview-stat"><small>Offene Kontrakte</small><strong id="oi">–</strong><span id="hero-oi-note">Open Interest</span><svg id="mini-hero-oi-note" viewBox="0 0 126 26" preserveAspectRatio="none" role="img" aria-label="Verlauf offener Kontrakte"></svg></div></section>
 <div class="layout">
 <section class="card radar-card"><div class="card-head"><h2>Sonar</h2><span class="meta" id="snapshot">Warte auf Marktdaten</span></div>
-<div class="radar-key"><b>← Kauforders</b><span>Mitte = Marktpreis</span><b>Verkaufsorders →</b></div><div class="plot"><svg id="radar" viewBox="105 -5 590 575" role="group" aria-label="Klickbare Signale nach Abstand zum Marktpreis">
+<div class="radar-key"><b>← Kauforders</b><span>Mitte = Kurs · Ringe = Abstand</span><b>Verkaufsorders →</b></div><div class="plot"><svg id="radar" viewBox="105 -5 590 575" role="group" aria-label="Klickbare Signale nach Abstand zum Marktpreis">
 <defs>
 <linearGradient id="flange" x2="0.8" y2="1"><stop stop-color="#8b9399"/><stop offset=".24" stop-color="#454d52"/><stop offset=".57" stop-color="#171b1f"/><stop offset="1" stop-color="#565f66"/></linearGradient>
 <radialGradient id="glass"><stop stop-color="#183e29"/><stop offset=".76" stop-color="#0b2317"/><stop offset="1" stop-color="#05130d"/></radialGradient>
@@ -181,9 +193,11 @@ body{background:#000}.overview-stat svg{width:100%;height:26px;margin-top:3px;ov
 </div>
 <dialog id="settings"><form method="dialog"><div class="card-head"><h2>Radar einstellen</h2><button class="close-button" aria-label="Schließen">×</button></div><div class="channels"><label>Alle Signale im Radar<input id="show-all" type="checkbox"></label></div><div class="dialog-actions"><button>Fertig</button></div></form></dialog>
 <div class="analytics">
-<section class="card book"><div class="card-head"><h2>Orderbuch jetzt</h2><span class="meta">Preiszone · Orderwert in USDT</span></div><div id="book" class="book-grid"></div></section>
+<section class="card liquidity"><div class="card-head"><h2>Liquidität nach Preis</h2><span class="meta">Orderwert in USDT</span></div>
+<div class="liquidity-grid"><div class="liquidity-labels"><b>Orderbuch jetzt</b><b>Heatmap · Zeit →</b></div><div id="book"></div><svg id="heat" viewBox="0 0 640 340" preserveAspectRatio="none" role="img" aria-label="Historische Orderbuchtiefe auf derselben Preisachse"></svg><div class="heat-clock"><span id="heat-start"></span><span id="heat-end"></span></div></div>
+<p class="heat-hint" id="heat-hint">Kauf türkis · Verkauf orange</p><div class="heat-scale" aria-label="Intensität der Orderwerte"><span>0</span><i aria-hidden="true"></i><span id="heat-max">–</span></div></section>
 <section class="card flow-panel"><div class="card-head"><h2>Trade-Flow</h2><span id="flow-state" class="meta">Warte auf Trades</span></div><svg id="flow-chart" viewBox="0 0 640 343" role="img" aria-label="Preis, kumuliertes Volumendelta und Handelsvolumen"></svg><div class="scrub"><input id="scrub" type="range" min="0" max="23" value="23" aria-label="Zeitpunkt in den Diagrammen"><output id="reading"></output></div><details class="metric-drawer"><summary>Messwerte</summary><div class="metrics" id="metrics"></div></details></section>
-<section class="card"><div class="card-head"><h2>Orderbuch-Heatmap</h2><span class="meta">Preis × Zeit</span></div><svg id="heat" viewBox="0 0 640 184" role="img" aria-label="Historische Orderbuchtiefe nach Preis und Zeit"></svg><p class="heat-hint" id="heat-hint">Kauf grün · Verkauf gold</p><div class="heat-scale" aria-label="Intensität der Orderwerte"><span>0</span><i aria-hidden="true"></i><span id="heat-max">–</span></div></section>
+
 </div>
 <footer class="foot"><details><summary>Daten und Berechnung</summary><p>Bybit Perpetuals, oberste 200 Orderbuch-Levels je Seite. Verglichen werden Preiszonen, die in beiden Snapshots innerhalb der abgedeckten Tiefe liegen. Orderbuchmengen sind offene Limitaufträge. Open Interest misst offene Kontrakte marktweit. Es liefert keine Positionsverteilung nach Preis. Eine mögliche Verschiebung paart ähnlich große Änderungen in benachbarten Zonen derselben Seite. Ausführungen und Stornos sind anhand der Snapshots allein nicht unterscheidbar. CVD summiert aggressiven Kaufumsatz minus aggressiven Verkaufsumsatz in USDT. Die Übersicht bezeichnet Preisänderungen unter 0,08 % als seitwärts. Preis/CVD-Signale vergleichen dieselben Trades im gewählten Zeitfenster und benötigen vollständige Daten.</p><p>VWAP = Umsatz ÷ Menge. Nettoflussanteil = CVD ÷ Umsatz. Volumenfaktor = Umsatz ÷ Umsatz des vorherigen gleich langen Fensters. Δ Open Interest = prozentuale Veränderung offener Kontrakte.</p><p>Warnschwellen: 250.000 USDT je Orderbuchzone oder Einzeltrade; Volumen mindestens 2× und 50.000 USDT; Preis/CVD mindestens 20 Trades, 0,08 % Preisänderung und 12 % Nettoflussanteil; Open Interest mindestens 0,30 % Veränderung.</p></details></footer>
 </main>
@@ -194,6 +208,7 @@ const svg=(name,attrs={})=>{const el=document.createElementNS('http://www.w3.org
 const num=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
 const fmt=n=>num.format(n);
 const signed=n=>(n>0?'+':'')+fmt(n);
+let moreAlertsOpen=false;
 let minutes=1,selected,selectedAlert,snapshot,version=0,controller,bookZone,ringState,rangeState;
 const enabled=new Set(Object.keys(kinds));
 for(let i=0;i<8;i++){
@@ -218,17 +233,12 @@ function renderRings(range){
     const t=i*Math.PI/72,r=i%4===0?228:234;
     grid.append(svg('line',{x1:400+r*Math.cos(t),y1:282+r*Math.sin(t),x2:400+238*Math.cos(t),y2:282+238*Math.sin(t),stroke:'#82d9b8'}));
   }
-  for(let i=0;i<36;i++){
-    const t=i*Math.PI/18-Math.PI/2;
-    const label=svg('text',{x:400+247*Math.cos(t),y:285+247*Math.sin(t),'text-anchor':'middle',fill:'#a6e4cc','font-size':7,'font-family':'monospace'});
-    label.textContent=String(i*10).padStart(3,'0');grid.append(label);
-  }
   grid.append(svg('path',{d:'M162 282H638M400 44V520',stroke:'#66b39d','stroke-dasharray':'4 5'}));
 }
 for(const [kind,[label,description,color]] of Object.entries(kinds)){
   const button=document.createElement('button');button.type='button';button.title=description;button.dataset.kind=kind;
   button.setAttribute('aria-pressed','true');button.style.setProperty('--signal',color);
-  const dot=document.createElement('span');dot.className='dot';button.append(dot,label);
+  const symbols={stack:'●',add:'+',remove:'−',move:'→'};button.append(symbols[kind]+' '+label);
   button.onclick=()=>{enabled.has(kind)?enabled.delete(kind):enabled.add(kind);button.setAttribute('aria-pressed',String(enabled.has(kind)));render();};
   $('legend').append(button);
 }
@@ -277,18 +287,19 @@ function render(){
   renderRings(data.price?range:0);
   const current=items.find(item=>item.id===selected);
   renderAnalytics(data,current);
-  renderBook(data);
   $('trails').replaceChildren();
   renderSituation(data);
   const previews=Object.keys(kinds).flatMap(kind=>items.filter(item=>item.kind===kind).slice(0,2));
   const primary=new Set([...previews,...items].map(item=>item.id));
-  const radarIds=new Set([...primary].slice(0,14));
+  const radarIds=new Set([...primary].slice(0,8));
+  const labeled=new Set();
   const magnitude=Math.max(1,...items.map(x=>x.strength));
   details(current);
   const choose=(item,location)=>{selected=item.id;bookZone=null;render();[...document.querySelectorAll('[data-signal]')].find(el=>el.dataset.signal===item.id&&el.dataset.location===location)?.focus({preventScroll:true});if(matchMedia('(max-width:620px)').matches)$('signal-detail-card').scrollIntoView({block:'nearest'});};
   if(!items.length){const empty=document.createElement('div');empty.className='detail';empty.textContent=data.at?'Keine Signale in dieser Auswahl.':'Der Datenfeed wird geladen.';signals.append(empty);}
   for(const item of items){
-    const [label,,color]=kinds[item.kind];
+    const [label]=kinds[item.kind];
+    const color=item.side==='bid'?'#65efd2':'#ffaf66';
     const lane=((Math.abs(Math.round(item.price/data.step))*37+Object.keys(kinds).indexOf(item.kind)*13)%97)/96-.5;
     const angle=(item.side==='bid'?Math.PI:0)+lane*2.35;
     const point=p=>{const r=Math.max(17,Math.min(236,distance(p)/range*238));return [400+r*Math.cos(angle),282+r*Math.sin(angle)];};
@@ -316,6 +327,12 @@ function render(){
     echo.append(svg('circle',{r:Math.max(14,size+3),fill:'transparent'}),svg('circle',{r:size+5,fill:color,opacity:.14,filter:'url(#glow)'}),svg('circle',{r:size,fill:color,opacity:.29}),svg('circle',{r:size,fill:'none',stroke:active?'#fff':color,'stroke-width':1.4,class:'echo-point'}));
     const glyph=svg('text',{class:'glyph',y:4,'text-anchor':'middle',fill:'#f1fffa','font-family':'monospace','font-weight':'bold','font-size':12});
     glyph.textContent={stack:'●',add:'+',remove:'−',move:'→'}[item.kind];echo.append(glyph);
+    if(active||(radarIds.has(item.id)&&!labeled.has(item.side)&&Math.abs(x-400)>47)){
+      labeled.add(item.side);
+      const side=item.side==='bid'?-1:1;
+      const number=svg('text',{x:side*(size+5),y:-3,'text-anchor':side===1?'start':'end',fill:color,'font-size':11,'font-family':'monospace',class:'spot-label'});
+      number.textContent=fmt(item.price);echo.append(number);
+    }
     echo.onclick=()=>choose(item,'radar');
     echo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(item,'radar');}};
     if($('show-all').checked||radarIds.has(item.id)||active){
@@ -349,7 +366,9 @@ function renderSituation(data){
       title=move>0?'↑ Kurs steigt trotz Verkäufen':'↓ Kurs fällt trotz Käufen';
       tone='violet';
     } else if(direction){
+      const aligned=alerts.some(alert=>alert.id==='price-cvd'&&alert.type==='alignment');
       title=direction>0?'↑ Kurs steigt':'↓ Kurs fällt';
+      if(aligned)title+=direction>0?' · Kaufdruck':' · Verkaufsdruck';
       tone=direction>0?'buy':'sell';
     } else if(direction===0){
       title='↔ Kurs seitwärts';
@@ -358,7 +377,7 @@ function renderSituation(data){
     }
     const buyShare=pressure===null?null:(1+pressure)*50;
     const side=buyShare==null?'Warte auf Trades':buyShare>=50?'Kaufumsatz '+fmt(buyShare)+' %':'Verkaufsumsatz '+fmt(100-buyShare)+' %';
-    note=[move==null?'':signed(move)+' %',side,flow?.available&&!flow.covered?'Teilfenster':null].filter(Boolean).join(' · ');
+    note=[move==null?'':signed(move)+' %',side,flow?.available&&!flow.covered?'Teilfenster':minutes+' Min.'].filter(Boolean).join(' · ');
     if(unusual&&direction===0){title='↔ Seitwärts bei hohem Volumen';tone='amber';}
   }
   $('situation-title').textContent=title;
@@ -422,14 +441,20 @@ function renderAnalytics(data,selectedSignal){
     empty.textContent=data.status==='stale'?'Feed veraltet. Warnungen pausiert.':'Keine Auffälligkeiten';
     list.append(empty);
   }
-  for(const alert of alerts){
+  const more=document.createElement('details'),summary=document.createElement('summary');
+  more.className='more-alerts';more.open=Boolean(active&&active!==alerts[0])||moreAlertsOpen;
+  more.ontoggle=()=>{moreAlertsOpen=more.open;};
+  summary.textContent=(alerts.length-1)+' weitere';more.append(summary);
+  for(const [index,alert] of alerts.entries()){
     const button=document.createElement('button'),label=document.createElement('strong'),meta=document.createElement('small');
     button.className='signal-alert';button.dataset.alert=alert.id;button.style.setProperty('--alert',alertColors[alert.type]);
     button.setAttribute('aria-pressed',String(alert===active));
     label.textContent=({wall:'Große Orderzone',volume:'Volumen springt',large:'Großer Einzeltrade','price-cvd':alert.type==='divergence'?'Preis und Handel laufen auseinander':'Preis und Handel im Gleichlauf'})[alert.id]??alert.title;
     const value=alert.id==='volume'?alert.values[1]:alert.values[0];
     meta.textContent=(value[2]==='USDT'&&alert.id!=='wall'?compactAmount.format(value[1]):fmt(value[1]))+' '+(value[2]==='USDT'?'$':value[2]);
-    button.append(label,meta);list.append(button);
+    const zone=data.signals.find(item=>item.id===alert.signalId);
+    if(zone){label.textContent=(zone.side==='bid'?'Kaufzone':'Verkaufszone')+' bei '+fmt(zone.price);meta.textContent=compactAmount.format(zone.after*zone.price)+' USDT';}
+    button.append(label,meta);(index===0?list:more).append(button);
     button.onclick=()=>{
       selectedAlert=selectedAlert===alert.id?null:alert.id;
       const signal=data.signals.find(item=>item.id===alert.signalId);
@@ -442,6 +467,7 @@ function renderAnalytics(data,selectedSignal){
     };
     if(alertFocus===alert.id)button.focus({preventScroll:true});
   }
+  if(alerts.length>1)list.append(more);
   const f=data.flow;
   $('flow-state').textContent=data.status==='stale'?'Daten veraltet':f?.available?(f.covered?'Volles Zeitfenster':'Teilfenster'):'Warte auf Trades';
   const compact=new Intl.NumberFormat('de-DE',{notation:'compact',maximumFractionDigits:2});
@@ -458,65 +484,61 @@ function renderAnalytics(data,selectedSignal){
     small.textContent=label;b.textContent=value;cell.append(small,b);metrics.append(cell);
   }
   drawInstruments(f);
-  const heat=$('heat');heat.replaceChildren();
-  const frames=data.heat??[];
-  if(!frames.length){$('heat-max').textContent='–';return;}
-  const focusPrice=selectedSignal?.price??bookZone?.price;
-  $('heat-hint').textContent=focusPrice?'Markierte Zone: '+fmt(focusPrice)+' USDT':'Kauf grün · Verkauf gold';
-  const center=focusPrice?Math.round(focusPrice/data.step-.5):Math.floor(data.price/data.step);
-  const half=14, columns=frames.length;
-  if(focusPrice)heat.append(svg('rect',{x:12,y:9+half*5,width:530,height:5.2,fill:'#fff',opacity:.12}));
-  const amount=(frame,key)=>((frame.bid[key]??0)+(frame.ask[key]??0))*(key+.5)*data.step;
-  const peak=Math.max(1,...frames.flatMap(frame=>Array.from({length:half*2+1},(_,i)=>amount(frame,center+i-half))));
-  $('heat-max').textContent=compactAmount.format(peak)+' USDT';
-  for(const [i,frame] of frames.entries())for(let row=-half;row<=half;row++){
-    const key=center+row,qty=amount(frame,key);
-    if(!qty)continue;
-    const rect=svg('rect',{x:12+i*530/columns,y:9+(half-row)*5,width:530/columns+.1,height:5.2,fill:(frame.ask[key]??0)>(frame.bid[key]??0)?'#ffcb60':'#94ff68',opacity:.1+.9*Math.sqrt(qty/peak)});
-    const tooltip=svg('title');tooltip.textContent=new Date(frame.at).toLocaleTimeString('de-DE')+' · '+fmt((key+.5)*data.step)+' USDT · Orderwert '+fmt(qty)+' USDT';
-    rect.append(tooltip);heat.append(rect);
-  }
-  for(const row of [half,0,-half]){
-    const label=svg('text',{x:550,y:14+(half-row)*5,fill:'#a6bdad','font-size':11,'font-family':'monospace'});
-    label.textContent=fmt((center+row+.5)*data.step);heat.append(label);
-  }
-  if(focusPrice)heat.append(svg('rect',{x:12,y:9+half*5,width:530,height:5.2,fill:'none',stroke:'#e9fee8','stroke-width':.8,'pointer-events':'none'}));
-  const time=svg('text',{x:12,y:176,fill:'#a6bdad','font-size':11,'font-family':'monospace'});
-  time.textContent=new Date(frames[0].at).toLocaleTimeString('de-DE')+' → '+new Date(frames.at(-1).at).toLocaleTimeString('de-DE');heat.append(time);
+  drawLiquidity(data,selectedSignal);
 }
 
-
-function renderBook(data){
-  const root=$('book');
+function drawLiquidity(data,selectedSignal){
+  const heat=$('heat'),book=$('book'),frames=data.heat??[];
   const focus=document.activeElement?.dataset.book;
-  const depth=data.depth??{bid:[],ask:[]};
-  const peak=Math.max(1,...Object.values(depth).flat().map(x=>x.quantity*x.price));
-  const sides=[];
-  for(const [side,label,color] of [['bid','Kauforders','#73efd0'],['ask','Verkaufsorders','#ffc86e']]){
-    const panel=document.createElement('div'),heading=document.createElement('h3');
-    panel.className='book-side';panel.style.setProperty('--side',color);
-    heading.textContent=label;panel.append(heading);
-    for(const level of depth[side]){
-      const row=document.createElement('button'),price=document.createElement('span'),size=document.createElement('span');
-      const value=level.quantity*level.price;
-      row.className='book-row';row.dataset.book=side+':'+level.price;
-      price.textContent=fmt(level.price);size.textContent=compactAmount.format(value);
-      row.style.setProperty('--weight',Math.sqrt(value/peak)*100+'%');
-      row.setAttribute('aria-pressed',String(bookZone?.price===level.price&&bookZone?.side===side));
-      row.title='Preiszone in Heatmap markieren';
-      row.onclick=()=>{
-        selected=null;
-        bookZone=bookZone?.price===level.price&&bookZone?.side===side?null:{...level,side};
-        render();
-        $('heat').closest('section').scrollIntoView({block:'nearest'});
-      };
-      row.append(price,size);panel.append(row);
-    }
-    if(!depth[side].length)panel.append(document.createTextNode('Warte auf Orderbuch'));
-    sides.push(panel);
+  heat.replaceChildren();book.replaceChildren();
+  $('heat-start').textContent=frames.length?new Date(frames[0].at).toLocaleTimeString('de-DE'):'';
+  $('heat-end').textContent=frames.length?new Date(frames.at(-1).at).toLocaleTimeString('de-DE'):'';
+  $('heat-max').textContent='–';
+  $('heat-hint').textContent='Kauf türkis · Verkauf orange';
+  if(!frames.length){book.textContent='Warte auf Orderbuch';return;}
+  const focusPrice=selectedSignal?.price??bookZone?.price;
+  const center=focusPrice?Math.round(focusPrice/data.step-.5):Math.floor(data.price/data.step);
+  const keys=Array.from({length:17},(_,index)=>center+8-index);
+  const value=(frame,key)=>((frame.bid[key]??0)+(frame.ask[key]??0))*(key+.5)*data.step;
+  const max=Math.max(1,...frames.flatMap(frame=>keys.map(key=>value(frame,key))));
+  const latest=frames.at(-1);
+  $('heat-max').textContent=compactAmount.format(max)+' USDT';
+  if(focusPrice){
+    const first=frames.find(frame=>value(frame,center)>0);
+    const current=value(latest,center);
+    const covered=center>latest.bidEdge&&center<latest.askEdge;
+    const diff=first?current-value(first,center):0;
+    const amount=current||covered?compactAmount.format(current)+' USDT':'außerhalb der erfassten Tiefe';
+    $('heat-hint').textContent=fmt(focusPrice)+' USDT · jetzt '+amount
+      +(first?' · erste sichtbare Messung '+new Date(first.at).toLocaleTimeString('de-DE'):'')
+      +(first&&(current||covered)?' · Δ '+(diff>0?'+':'')+compactAmount.format(diff)+' USDT':'');
   }
-  root.replaceChildren(...sides);
-  if(focus)[...root.querySelectorAll('button')].find(row=>row.dataset.book===focus)?.focus({preventScroll:true});
+  for(const [row,key] of keys.entries()){
+    const price=(key+.5)*data.step, amount=value(latest,key);
+    const side=(latest.ask[key]??0)>(latest.bid[key]??0)?'ask':'bid';
+    const color=side==='ask'?'#ffaf66':'#65efd2';
+    const selectedRow=Boolean(focusPrice&&key===center);
+    const button=document.createElement('button'),p=document.createElement('span'),size=document.createElement('span');
+    button.className='book-row';button.dataset.book=String(key);
+    button.style.setProperty('--side',color);
+    button.style.setProperty('--weight',Math.sqrt(amount/max)*100+'%');
+    button.setAttribute('aria-pressed',String(selectedRow));button.disabled=!amount&&!selectedRow;
+    p.textContent=fmt(price);size.textContent=amount?compactAmount.format(amount):'–';
+    button.title='Preiszone auswählen';
+    button.onclick=()=>{selected=null;bookZone=selectedRow?null:{price,side};render();};
+    button.append(p,size);book.append(button);
+    const y=row*20,w=640/frames.length;
+    for(const [i,frame] of frames.entries()){
+      const qty=value(frame,key);
+      if(!qty)continue;
+      const isAsk=(frame.ask[key]??0)>(frame.bid[key]??0);
+      const rect=svg('rect',{x:i*w,y,width:w+.1,height:19.2,fill:isAsk?'#ffaf66':'#65efd2',opacity:.12+.88*Math.sqrt(qty/max)});
+      const tooltip=svg('title');tooltip.textContent=new Date(frame.at).toLocaleTimeString('de-DE')+' · '+fmt(price)+' USDT · '+fmt(qty)+' USDT';rect.append(tooltip);
+      heat.append(rect);
+    }
+    if(selectedRow)heat.append(svg('rect',{x:.5,y:y+.5,width:639,height:19,fill:'none',stroke:'#e9fee8','stroke-width':1,'pointer-events':'none'}));
+  }
+  if(focus)[...book.querySelectorAll('button')].find(row=>row.dataset.book===focus)?.focus({preventScroll:true});
 }
 
 function drawInstruments(flow){
